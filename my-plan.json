@@ -1,0 +1,49 @@
+{
+  "athleteProfile": {
+    "heightCm": 178,
+    "weightRangeKg": [79, 81],
+    "estimatedBodyFatPct": [15, 17],
+    "targetBodyFatPct": 13,
+    "physiqueGoal": "薄肌，重点补肩中束和三头",
+    "schedule": "每周练 5–6 次：推、拉、腿、有氧 4 天轮换 + 第 5 天完全休息；推日和拉日后各加 20 分钟有氧"
+  },
+  "leftHipRehab": {
+    "status": "麻木已消失、疼痛在下降，继续按恢复期练",
+    "redFlags": [
+      "再出现腿麻直接去骨科或家庭医生",
+      "弹响 2–3 周后仍在，或爬坡仍不适 → 去骨科查一次"
+    ],
+    "pausedExercises": ["杠铃深蹲", "罗马尼亚硬拉", "保加利亚蹲", "山羊挺身", "爬坡走"],
+    "rules": [
+      "单侧动作先做左边，以左边的次数为准",
+      "运动中和第二天疼痛不超过 2–3 分（满分 10）",
+      "每次腿日加做：靠墙站立外展每侧 5×30 秒、侧卧抬腿每侧 3×12",
+      "恢复深蹲：先从 80–100kg 箱式平行位开始，每次加 5kg"
+    ]
+  },
+  "benchProgression": {
+    "lastSession": "11/29: 65×15、85×8、90×8、90×8（末组 RPE9），估算 1RM 约 117–120kg",
+    "nextTarget": "15+6+6：65kg×15，然后 95kg×6 两组；若第一组只有 RPE7 则把第二组加到 97.5kg",
+    "warmupRule": "15 次组固定 65kg 当热身；过渡组 80kg×3、90kg×1 不计入；工作组始终 RPE8",
+    "sequence": [
+      "1. 15+12+8+8（已完成）",
+      "2. 15+8+8+8（已完成）",
+      "3. 15+6+6 → 15+6+6+6 → 15+6+6+6+6（95–100kg，当前阶段）",
+      "4. 15+5+5 → 15+5+5+5 → 15+5+5+5+5（102.5–105kg）",
+      "5. 降次数、加重量、重置组数"
+    ]
+  },
+  "nutrition": {
+    "dailyDeficitKcal": 500,
+    "fixedProteinG": 175,
+    "tiers": {
+      "strength": { "label": "力量日", "kcal": 2500, "protein": 175, "fat": 67, "carbs": 300 },
+      "cardio": { "label": "有氧日", "kcal": 2400, "protein": 175, "fat": 72, "carbs": 265 },
+      "rest": { "label": "休息日", "kcal": 2350, "protein": 175, "fat": 78, "carbs": 240 }
+    },
+    "defaultBreakfast": "Skyr 250g、燕麦 50g、坚果 20g、少量奇亚籽和南瓜籽、1 个蛋白布丁（约 640 kcal / 蛋白 58g）",
+    "fixedDinnerAddon": "1 勺蛋白粉 + 5g 肌酸",
+    "preferredCarbs": ["IBIS 阿拉伯饼", "土豆", "米饭", "K-Bio 黑麦全麦"],
+    "weightRule": "每天早上空腹称，看周平均；连续两周降不到 0.2kg 就减 100–150 kcal"
+  }
+}

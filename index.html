@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="薄肌私教V2" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#14171f" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <title>薄肌私教 V2 · 13%减脂与AI营养师</title>
+  <style>
+    :root {
+      --bg: hsl(210, 24%, 97%);
+      --card: hsl(0, 0%, 100%);
+      --subtle: hsl(210, 20%, 93%);
+      --content: hsl(210, 22%, 95%);
+      --fg: hsl(220, 26%, 14%);
+      --muted: hsl(218, 13%, 45%);
+      --border: hsl(214, 18%, 88%);
+      --primary: hsl(216, 80%, 45%);
+      --primary-fg: hsl(0, 0%, 100%);
+      --ok: hsl(152, 64%, 35%);
+      --warn: hsl(34, 88%, 44%);
+      --bad: hsl(4, 76%, 52%);
+      --c1: hsl(204, 80%, 46%);
+      --c2: hsl(160, 60%, 40%);
+      --c3: hsl(34, 82%, 50%);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: hsl(222, 20%, 9%);
+        --card: hsl(222, 18%, 13%);
+        --subtle: hsl(222, 16%, 18%);
+        --content: hsl(222, 16%, 16%);
+        --fg: hsl(210, 20%, 95%);
+        --muted: hsl(215, 14%, 66%);
+        --border: hsl(222, 14%, 22%);
+        --primary: hsl(213, 88%, 60%);
+        --primary-fg: hsl(222, 26%, 10%);
+        --ok: hsl(152, 60%, 50%);
+        --warn: hsl(38, 92%, 58%);
+        --bad: hsl(4, 84%, 63%);
+        --c1: hsl(204, 84%, 58%);
+        --c2: hsl(160, 62%, 50%);
+        --c3: hsl(36, 86%, 58%);
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 72px);
+    }
+    .wrap { max-width: 680px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    h2 { margin: 0; font-size: 14.5px; font-weight: 650; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .pill-strip {
+      display: flex; gap: 6px; overflow-x: auto; white-space: nowrap;
+      background: var(--subtle); padding: 5px; border-radius: 12px; scrollbar-width: none;
+    }
+    .pill-strip::-webkit-scrollbar { display: none; }
+    .day-btn {
+      border: none; background: transparent; color: var(--muted);
+      font: inherit; font-size: 12.5px; font-weight: 550; padding: 7px 11px; border-radius: 8px; cursor: pointer;
+    }
+    .day-btn.active { background: var(--card); color: var(--fg); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,0.14); }
+    .btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--fg);
+      font: inherit; font-size: 12px; font-weight: 550; padding: 6px 10px; border-radius: 8px; cursor: pointer;
+    }
+    .btn-pri { background: var(--primary); color: var(--primary-fg); border-color: transparent; font-weight: 600; }
+    .chip { border: none; background: var(--subtle); color: var(--fg); font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 650; background: var(--subtle); }
+    .ok { color: var(--ok); }
+    .warn { color: var(--warn); }
+    .bad { color: var(--bad); }
+    .pri-txt { color: var(--primary); }
+    .macro-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+    .bar-bg { width: 100%; height: 7px; border-radius: 99px; background: var(--subtle); overflow: hidden; margin: 4px 0; }
+    .bar-fg { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+    .inp {
+      background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 13px; width: 100%; outline: none;
+    }
+    .inp:focus { border-color: var(--primary); }
+    .chk {
+      width: 21px; height: 21px; border-radius: 50%; border: 2px solid var(--muted);
+      background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; padding: 0; cursor: pointer; font-size: 12px;
+    }
+    .chk.done { background: var(--ok); border-color: var(--ok); }
+    .ex-item { padding: 11px 0; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; }
+    .ex-item:last-child { border-bottom: none; }
+    .meal-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--content); padding: 8px 10px; border-radius: 9px; margin-top: 6px; font-size: 12.5px;
+    }
+    .cam-box {
+      border: 1.5px dashed var(--primary); background: var(--content); border-radius: 12px;
+      padding: 12px; text-align: center; font-weight: 600; color: var(--primary); cursor: pointer; display: block;
+    }
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      background: var(--card); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      padding: 6px 8px calc(env(safe-area-inset-bottom) + 6px); z-index: 50;
+    }
+    .nav-btn { border: none; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 550; padding: 6px 0; cursor: pointer; }
+    .nav-btn.active { color: var(--primary); font-weight: 700; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Top Header -->
+    <header style="display:flex;flex-direction:column;gap:9px;">
+      <div class="row">
+        <div>
+          <h1>13% 薄肌私教 & AI营养师 V2</h1>
+          <div class="sub">生重肉/土豆 · 熟重米饭 · 容量&RPE自动配重</div>
+        </div>
+        <div style="display:flex;gap:5px;">
+          <button id="key-btn" type="button" class="btn">🤖 Key</button>
+          <button id="w-btn" type="button" class="btn"><strong id="w-hdr">80.0</strong>kg</button>
+          <button id="bak-btn" type="button" class="btn">备份</button>
+        </div>
+      </div>
+
+      <div class="pill-strip">
+        <button type="button" data-day="day1" class="day-btn active">D1 推 (2500)</button>
+        <button type="button" data-day="day2" class="day-btn">D2 拉 (2500)</button>
+        <button type="button" data-day="day3" class="day-btn">D3 腿+侧平举</button>
+        <button type="button" data-day="day4" class="day-btn">D4 有氧 (2400)</button>
+        <button type="button" data-day="day5" class="day-btn">D5 休息 (2350)</button>
+      </div>
+    </header>
+
+    <!-- API Key Drawer -->
+    <section id="key-drawer" class="card hidden">
+      <strong>Gemini API Key 设置（仅存手机本地）</strong>
+      <div class="sub">在 aistudio.google.com/apikey 免费获取，用于拍照识餐与 AI 私教</div>
+      <div style="display:flex;gap:6px;margin-top:8px;">
+        <input id="key-inp" type="password" placeholder="AIza..." class="inp" />
+        <button id="key-save" type="button" class="btn btn-pri" style="flex-shrink:0;">保存</button>
+      </div>
+    </section>
+
+    <!-- Weight Drawer -->
+    <section id="w-drawer" class="card hidden">
+      <div class="row">
+        <strong>晨起空腹体重 & 两周平台期</strong>
+        <label style="font-size:12px;"><input id="cut-chk" type="checkbox" /> 减热125kcal</label>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:8px;">
+        <input id="w-inp" type="number" step="0.1" class="inp" placeholder="今日空腹kg" />
+        <button id="w-save" type="button" class="btn btn-pri" style="flex-shrink:0;">记录</button>
+      </div>
+    </section>
+
+    <!-- Backup Drawer -->
+    <section id="bak-drawer" class="card hidden">
+      <div class="row">
+        <strong>JSON 备份 / 恢复 (含常吃库与历史容量)</strong>
+        <button id="rst-btn" type="button" class="btn">重置今日打卡</button>
+      </div>
+      <textarea id="bak-txt" rows="4" class="inp" style="margin-top:8px;font-family:monospace;font-size:11px;"></textarea>
+      <div class="row" style="margin-top:8px;">
+        <span id="bak-msg" class="sub ok"></span>
+        <button id="bak-apply" type="button" class="btn btn-pri">导入恢复</button>
+      </div>
+    </section>
+
+    <!-- Core Summary Dashboard -->
+    <section class="card">
+      <div class="row">
+        <span id="v-pill" class="badge ok">✓ 执行中</span>
+        <span style="font-size:12px;">总容量 <strong id="tot-vol">0</strong> kg · 左髋 <strong id="hip-txt">1/10</strong></span>
+      </div>
+      <div id="v-head" style="font-weight:650;margin-top:5px;font-size:13.5px;"></div>
+
+      <div class="macro-grid">
+        <div>
+          <div class="row" style="font-size:12px;"><span>热量</span><span id="t-cal"></span></div>
+          <div class="bar-bg"><div id="b-cal" class="bar-fg" style="background:var(--primary)"></div></div>
+        </div>
+        <div>
+          <div class="row" style="font-size:12px;"><span>蛋白(175g)</span><span id="t-pro"></span></div>
+          <div class="bar-bg"><div id="b-pro" class="bar-fg" style="background:var(--c1)"></div></div>
+        </div>
+        <div>
+          <div class="row" style="font-size:12px;"><span>碳水</span><span id="t-carb"></span></div>
+          <div class="bar-bg"><div id="b-carb" class="bar-fg" style="background:var(--c2)"></div></div>
+        </div>
+        <div>
+          <div class="row" style="font-size:12px;"><span>脂肪</span><span id="t-fat"></span></div>
+          <div class="bar-bg"><div id="b-fat" class="bar-fg" style="background:var(--c3)"></div></div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;">
+        <span>左髋疼痛滑块(≤3安全):</span>
+        <input id="hip-rng" type="range" min="0" max="10" value="1" style="width:120px;" />
+      </div>
+    </section>
+
+    <!-- VIEW 1: WORKOUT VOLUME & OVERLOAD COACH -->
+    <div id="view-workout" style="display:flex;flex-direction:column;gap:12px;">
+      <section id="bench-sec" class="card">
+        <div class="row">
+          <strong>卧推渐进 (11/29: 90×8×2 @RPE9)</strong>
+          <select id="b-stage" class="inp" style="width:auto;padding:3px 6px;font-size:12px;">
+            <option value="s3_1">15+6+6 (95kg起)</option>
+            <option value="s3_2">15+6+6+6 (95-97.5kg)</option>
+            <option value="s3_3">15+6+6+6+6 (97.5-100kg)</option>
+            <option value="s4_1">15+5+5 (102.5kg)</option>
+          </select>
+        </div>
+        <div class="sub">热身 65kg×15 · 首组 RPE≤7 则第 2 组自动建议 +2.5kg</div>
+        <div class="row" style="margin-top:8px;font-size:12.5px;">
+          <label>首组RPE:
+            <select id="b-rpe1" class="inp" style="width:auto;padding:2px 6px;">
+              <option value="7">RPE 7</option>
+              <option value="7.5">RPE 7.5</option>
+              <option value="8" selected>RPE 8</option>
+              <option value="9">RPE 9</option>
+            </select>
+          </label>
+          <strong id="b-cmd" class="ok"></strong>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row">
+          <h2 id="w-day-title">今日训练容量与加减重评估</h2>
+          <button id="save-vol-btn" type="button" class="btn btn-pri">归档今日容量</button>
+        </div>
+        <div id="vol-toast" class="sub ok hidden" style="margin-top:4px;font-weight:600;"></div>
+        <div id="ex-container" style="margin-top:6px;"></div>
+
+        <form id="add-ex-f" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:5px;margin-top:10px;">
+          <input id="nx-n" type="text" required placeholder="加动作" class="inp" />
+          <input id="nx-s" type="number" value="3" class="inp" />
+          <input id="nx-r" type="number" value="12" class="inp" />
+          <input id="nx-k" type="number" step="0.5" value="20" class="inp" />
+          <button type="submit" class="btn btn-pri">+</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>历史容量档案</h2>
+        <div id="hist-box" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;"></div>
+      </section>
+    </div>
+
+    <!-- VIEW 2: PHOTO AI & PER-100G FOOD LOGGER -->
+    <div id="view-diet" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <!-- Photo Recognition -->
+      <section class="card">
+        <h2>📷 拍照识别热量 & 碳蛋脂</h2>
+        <div class="sub">支持拍餐盘或包装营养成分表，确认后自动存入常吃品类库</div>
+        <label class="cam-box" style="margin-top:8px;">
+          点击调起相机拍照 / 从相册选图
+          <input id="cam-inp" type="file" accept="image/*" capture="environment" class="hidden" />
+        </label>
+        <input id="cam-hint" type="text" placeholder="可选提示 (如: 牛肉生重约200g)" class="inp" style="margin-top:6px;" />
+
+        <div id="cam-prev" class="hidden" style="margin-top:8px;display:flex;align-items:center;gap:10px;">
+          <img id="cam-img" alt="preview" style="width:56px;height:56px;object-fit:cover;border-radius:8px;" />
+          <div style="flex:1;">
+            <div id="cam-stat" class="sub">图片已就绪</div>
+            <button id="cam-run" type="button" class="btn btn-pri" style="margin-top:4px;">开始 AI 识别</button>
+          </div>
+        </div>
+        <div id="cam-res" style="margin-top:8px;display:flex;flex-direction:column;gap:8px;"></div>
+      </section>
+
+      <!-- Per-100g Quick Category Logger -->
+      <section class="card">
+        <h2>⚡ 选常吃品类 + 填克数秒记</h2>
+        <div class="sub">肉类/土豆按<strong>生重</strong>，米饭按<strong>熟重</strong>自动换算</div>
+        <form id="q-form" style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:6px;">
+            <select id="q-slot" class="inp">
+              <option value="lunch" selected>午餐</option>
+              <option value="dinner">晚餐</option>
+              <option value="breakfast">早餐</option>
+              <option value="snack">加餐</option>
+            </select>
+            <select id="q-lib" class="inp"></select>
+          </div>
+
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button type="button" data-g="50" class="chip g-btn">50g</button>
+            <button type="button" data-g="85" class="chip g-btn">85g(1饼)</button>
+            <button type="button" data-g="150" class="chip g-btn">150g</button>
+            <button type="button" data-g="200" class="chip g-btn">200g</button>
+            <button type="button" data-g="250" class="chip g-btn">250g</button>
+            <button type="button" data-g="300" class="chip g-btn">300g</button>
+          </div>
+
+          <div class="row">
+            <div style="display:flex;align-items:center;gap:6px;flex:1;">
+              <input id="q-g" type="number" value="200" class="inp" style="width:95px;font-weight:700;" />
+              <span id="q-u" class="sub">克</span>
+            </div>
+            <span id="q-calc" style="font-size:12.5px;font-weight:600;"></span>
+          </div>
+          <button type="submit" class="btn btn-pri" style="padding:9px;">+ 一键记入餐单</button>
+        </form>
+      </section>
+
+      <!-- Today Meals List -->
+      <section class="card">
+        <div class="row">
+          <h2>今日三餐明细</h2>
+          <label style="font-size:12px;background:var(--subtle);padding:4px 8px;border-radius:6px;">
+            <input id="crea-chk" type="checkbox" /> <strong>5g 肌酸</strong>
+          </label>
+        </div>
+        <div id="meals-box" style="margin-top:8px;display:flex;flex-direction:column;gap:10px;"></div>
+      </section>
+    </div>
+
+    <!-- VIEW 3: FUTURE MEAL PLANNER & AI COACH -->
+    <div id="view-plan" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <!-- Exact Gram Solver -->
+      <section class="card">
+        <h2>🎯 当餐剩余营养 · 精确克数配餐器</h2>
+        <div class="sub">自动算出还需称多少克生肉与碳水，精准补齐 175g 蛋白与今日热量</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;">
+          <select id="sol-p" class="inp">
+            <option value="chicken">鸡胸肉【生重】</option>
+            <option value="beef">瘦牛肉5%【生重】</option>
+            <option value="shrimp">虾仁/鱼【生重】</option>
+            <option value="salmon">三文鱼【生重】</option>
+          </select>
+          <select id="sol-c" class="inp">
+            <option value="pita">IBIS 阿拉伯饼</option>
+            <option value="potato">土豆【生重】</option>
+            <option value="rice">白米饭【熟重】</option>
+            <option value="rye">K-Bio 黑麦全麦</option>
+          </select>
+        </div>
+        <div id="sol-out" style="background:var(--content);padding:10px;border-radius:10px;margin-top:8px;font-size:13px;"></div>
+      </section>
+
+      <!-- Future 5 Days -->
+      <section class="card">
+        <h2>📅 未来 5 天循环排期 & 超市采购量</h2>
+        <div id="f5-list" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;"></div>
+        <div id="f5-shop" class="sub" style="margin-top:8px;line-height:1.5;"></div>
+      </section>
+
+      <!-- AI Coach Q&A -->
+      <section class="card">
+        <h2>🤖 询问私人教练 & 营养师</h2>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
+          <button type="button" data-q="评估我今天的训练容量和RPE，下次该怎么调配重？" class="chip ask-chip">评估今日容量配重</button>
+          <button type="button" data-q="今晚外食聚餐根据剩余额度该怎么吃？" class="chip ask-chip">今晚外食怎么点菜</button>
+          <button type="button" data-q="给我排一份明天全天精确到克数(肉生重/米饭熟重)的食谱。" class="chip ask-chip">生成明日精确食谱</button>
+        </div>
+        <form id="ask-form" style="display:flex;gap:6px;margin-top:8px;">
+          <input id="ask-inp" type="text" required placeholder="输入你的训练或饮食问题…" class="inp" />
+          <button type="submit" class="btn btn-pri" style="flex-shrink:0;">提问</button>
+        </form>
+        <div id="ask-out" class="hidden" style="margin-top:8px;background:var(--content);padding:10px;border-radius:10px;font-size:12.5px;white-space:pre-wrap;line-height:1.55;"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Bottom Tab Bar -->
+  <nav class="bottom-nav">
+    <button type="button" data-v="workout" class="nav-btn active">1.容量&配重</button>
+    <button type="button" data-v="diet" class="nav-btn">2.拍照&记饮食</button>
+    <button type="button" data-v="plan" class="nav-btn">3.饮食规划&私教</button>
+  </nav>
+
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    (function () {
+      const S_KEY = 'cut13_pwa_v2_state';
+      const K_KEY = 'cut13_pwa_gemini_key';
+
+      const DEF_LIB = [
+        { id: 'f-bfset', name: '默认早餐全套(Skyr+燕麦+坚果+布丁)', mode: 'serv', u: '份', def: 1, p: 58, c: 57, f: 20 },
+        { id: 'f-whey', name: '乳清蛋白粉【生粉重】', mode: '100g', u: 'g(1勺30g)', def: 30, p: 80, c: 6.7, f: 5 },
+        { id: 'f-pita', name: 'IBIS 阿拉伯饼(1张85g)', mode: '100g', u: 'g', def: 170, p: 9.2, c: 54, f: 1.4 },
+        { id: 'f-potato', name: '土豆【生重】', mode: '100g', u: 'g(生重)', def: 300, p: 2, c: 17.5, f: 0.1 },
+        { id: 'f-rice', name: '白米饭【熟重】', mode: '100g', u: 'g(熟重)', def: 200, p: 2.6, c: 28.2, f: 0.3 },
+        { id: 'f-rye', name: 'K-Bio 黑麦全麦(2片110g)', mode: '100g', u: 'g', def: 110, p: 6, c: 38.5, f: 1.4 },
+        { id: 'f-chk', name: '鸡胸/火鸡胸肉【生重】', mode: '100g', u: 'g(生重)', def: 200, p: 23, c: 0, f: 1.5 },
+        { id: 'f-beef', name: '瘦牛肉5%【生重】', mode: '100g', u: 'g(生重)', def: 200, p: 21, c: 0, f: 5 },
+        { id: 'f-pork', name: '猪里脊瘦肉【生重】', mode: '100g', u: 'g(生重)', def: 200, p: 21.5, c: 0, f: 3.5 },
+        { id: 'f-shrimp', name: '虾仁/白鱼柳【生重】', mode: '100g', u: 'g(生重)', def: 200, p: 19, c: 0.5, f: 1 },
+        { id: 'f-salmon', name: '三文鱼【生重】', mode: '100g', u: 'g(生重)', def: 150, p: 20, c: 0, f: 12 },
+        { id: 'f-egg', name: '全鸡蛋(2颗≈110g)', mode: '100g', u: 'g', def: 110, p: 12.6, c: 1.1, f: 9.5 },
+        { id: 'f-skyr', name: 'Skyr 原味(单加)', mode: '100g', u: 'g', def: 250, p: 11, c: 4, f: 0.2 },
+        { id: 'f-veg', name: '蔬菜拼盘【生重】', mode: '100g', u: 'g(生重)', def: 250, p: 2.2, c: 4.5, f: 0.3 }
+      ];
+
+      const DAYS = {
+        day1: {
+          short: 'Day 1 推', title: 'Day 1 推 (胸+三头+20m有氧)', tier: '力量日', kcal: 2500, p: 175, f: 67, c: 300, bench: true,
+          ex: [
+            { id: '1-1', name: '杠铃卧推(工作组)', sets: 2, reps: 6, kg: 95, minR: 6, maxR: 6, step: 2.5, rpe: 8, lastV: 1140, done: false },
+            { id: '1-2', name: '哑铃上斜卧推(双哑铃总重)', sets: 3, reps: 12, kg: 65, minR: 10, maxR: 12, step: 2.5, rpe: 8, lastV: 2340, done: false },
+            { id: '1-3', name: '双杠臂屈伸(按自重80kg计)', sets: 3, reps: 12, kg: 80, minR: 10, maxR: 12, step: 2.5, rpe: 8, lastV: 2880, done: false },
+            { id: '1-4', name: '过顶绳索臂屈伸【重点三头】', sets: 4, reps: 13, kg: 25, minR: 12, maxR: 15, step: 2, rpe: 8, lastV: 1200, done: false },
+            { id: '1-5', name: '绳索下压【重点三头】', sets: 3, reps: 14, kg: 27.5, minR: 12, maxR: 15, step: 2, rpe: 8, lastV: 1100, done: false },
+            { id: '1-6', name: '练后无坡度有氧(20分钟)', sets: 1, reps: 20, kg: 0, rpe: 7, card: true, done: false }
+          ]
+        },
+        day2: {
+          short: 'Day 2 拉', title: 'Day 2 拉 (背+二头+20m有氧)', tier: '力量日', kcal: 2500, p: 175, f: 67, c: 300, bench: false,
+          ex: [
+            { id: '2-1', name: '引体向上(自重80kg计)', sets: 4, reps: 9, kg: 80, minR: 8, maxR: 10, step: 2.5, rpe: 8, lastV: 2720, done: false },
+            { id: '2-2', name: '胸垫支撑划船', sets: 4, reps: 9, kg: 60, minR: 8, maxR: 10, step: 2.5, rpe: 8, lastV: 2040, done: false },
+            { id: '2-3', name: '宽距对握下拉', sets: 3, reps: 11, kg: 85, minR: 10, maxR: 12, step: 2.5, rpe: 8, lastV: 2700, done: false },
+            { id: '2-4', name: '面拉', sets: 3, reps: 15, kg: 17.5, minR: 15, maxR: 18, step: 1.5, rpe: 7.5, lastV: 787, done: false },
+            { id: '2-5', name: '锤式弯举(双臂总重)', sets: 4, reps: 11, kg: 32, minR: 10, maxR: 12, step: 2, rpe: 8, lastV: 1344, done: false },
+            { id: '2-6', name: '练后无坡度有氧(20分钟)', sets: 1, reps: 20, kg: 0, rpe: 7, card: true, done: false }
+          ]
+        },
+        day3: {
+          short: 'Day 3 腿+侧平举', title: 'Day 3 腿(恢复版)+重点侧平举', tier: '力量日', kcal: 2500, p: 175, f: 67, c: 300, bench: false,
+          ex: [
+            { id: '3-0a', name: '靠墙站立外展(每侧5×30秒)', sets: 5, reps: 30, kg: 0, rpe: 7, card: true, done: false },
+            { id: '3-0b', name: '侧卧抬腿(先左后右3×12)', sets: 3, reps: 12, kg: 0, rpe: 7, card: true, done: false },
+            { id: '3-1', name: '哑铃侧平举【单只kg·满15次+2kg】', sets: 4, reps: 14, kg: 12, minR: 12, maxR: 15, step: 2, rpe: 8, lastV: 624, done: false },
+            { id: '3-2', name: '绳索侧平举【先左后右】', sets: 4, reps: 13, kg: 7.5, minR: 12, maxR: 15, step: 1.25, rpe: 8, lastV: 360, done: false },
+            { id: '3-3', name: '腿屈伸', sets: 3, reps: 13, kg: 55, minR: 12, maxR: 15, step: 2.5, rpe: 8, lastV: 2025, done: false },
+            { id: '3-4', name: '俯卧腿弯举', sets: 3, reps: 11, kg: 45, minR: 10, maxR: 12, step: 2.5, rpe: 8, lastV: 1440, done: false },
+            { id: '3-5', name: '站姿提踵(下3s顶1s)', sets: 3, reps: 11, kg: 195, minR: 10, maxR: 12, step: 5, rpe: 8.5, lastV: 6240, done: false },
+            { id: '3-6', name: '负重臀桥', sets: 3, reps: 11, kg: 50, minR: 10, maxR: 12, step: 5, rpe: 8, lastV: 1500, done: false },
+            { id: '3-7', name: '髋内收器械(调窄)', sets: 3, reps: 13, kg: 35, minR: 12, maxR: 15, step: 2.5, rpe: 7.5, lastV: 1260, done: false }
+          ]
+        },
+        day4: {
+          short: 'Day 4 有氧', title: 'Day 4 有氧(40分钟 HR140-145)', tier: '有氧日', kcal: 2400, p: 175, f: 72, c: 265, bench: false,
+          ex: [{ id: '4-1', name: '椭圆机/卧式自行车(禁爬坡)', sets: 1, reps: 40, kg: 0, rpe: 7.5, card: true, done: false }]
+        },
+        day5: {
+          short: 'Day 5 休息', title: 'Day 5 完全休息日', tier: '休息日', kcal: 2350, p: 175, f: 78, c: 240, bench: false,
+          ex: [{ id: '5-1', name: '完全休息 + 晨起称重', sets: 1, reps: 1, kg: 0, rpe: 5, card: true, done: true }]
+        }
+      };
+
+      const kc = (p, c, f) => Math.round((+p || 0) * 4 + (+c || 0) * 4 + (+f || 0) * 9);
+
+      function judgeEx(ex, pain) {
+        if (ex.card || ex.kg <= 0) return { cls: 'sub', txt: '按时率与姿态控制完成' };
+        if (pain > 3 && /腿|臀|内收/.test(ex.name)) return { cls: 'warn', txt: '↓ 左髋疼痛>3：建议减重10-15%' };
+        if (ex.rpe >= 9.5 || ex.reps < (ex.minR || 6)) return { cls: 'warn', txt: `↓ 疲劳预警(RPE${ex.rpe})：下次微降配重保质量` };
+        if (ex.reps >= (ex.maxR || 12) && ex.rpe <= 8.5) return { cls: 'ok', txt: `↑ 达标！下次建议 +${ex.step || 2}kg → ${ex.kg + (ex.step || 2)}kg` };
+        if (ex.rpe <= 7) return { cls: 'ok', txt: `↑ 偏轻松(RPE${ex.rpe})：建议 +${ex.step || 2}kg` };
+        return { cls: 'pri-txt', txt: `→ 保持 ${ex.kg}kg，下次冲顶 ${ex.maxR || 12} 次` };
+      }
+
+      function defMeals() {
+        return [
+          { id: 'mb', slot: 'breakfast', name: '默认早餐全套(Skyr+燕麦+坚果+布丁)', p: 58, c: 57, f: 20, eaten: true },
+          { id: 'mw', slot: 'dinner', name: '晚餐固定：乳清蛋白粉 30g (+5g肌酸)', p: 24, c: 2, f: 1.5, eaten: true }
+        ];
+      }
+
+      function initS() {
+        const w = {};
+        Object.keys(DAYS).forEach((k) => { w[k] = JSON.parse(JSON.stringify(DAYS[k].ex)); });
+        return {
+          day: 'day1', view: 'workout', cut: false, weight: 80.0, pain: 1,
+          bStage: 's3_1', bRpe1: '8', crea: true, lib: JSON.parse(JSON.stringify(DEF_LIB)),
+          wByDay: w, meals: defMeals(),
+          hist: [{ d: '11/29', t: 'Day 1 推', v: 8960, r: 8.4 }]
+        };
+      }
+
+      let state;
+      try { state = JSON.parse(localStorage.getItem(S_KEY)) || initS(); } catch (e) { state = initS(); }
+      const save = () => { try { localStorage.setItem(S_KEY, JSON.stringify(state)); } catch (e) {} };
+      const getKey = () => { try { return localStorage.getItem(K_KEY) || ''; } catch (e) { return ''; } };
+      const setKey = (v) => { try { localStorage.setItem(K_KEY, v); } catch (e) {} };
+
+      let imgB64 = null;
+
+      function syncLibSelect() {
+        const sel = document.getElementById('q-lib');
+        const cur = sel.value;
+        sel.innerHTML = '';
+        state.lib.forEach((f) => {
+          const o = document.createElement('option');
+          o.value = f.id;
+          o.textContent = f.mode === 'serv' ? `${f.name} (${kc(f.p, f.c, f.f)}k)` : `${f.name} (P${f.p}/C${f.c}/F${f.f} 每100g)`;
+          sel.appendChild(o);
+        });
+        if (cur && state.lib.some((x) => x.id === cur)) sel.value = cur;
+        else sel.value = 'f-chk';
+        updateQCalc();
+      }
+
+      function updateQCalc() {
+        const it = state.lib.find((x) => x.id === document.getElementById('q-lib').value) || state.lib[0];
+        if (!it) return;
+        document.getElementById('q-u').textContent = it.u || 'g';
+        const g = +document.getElementById('q-g').value || 0;
+        const r = it.mode === 'serv' ? g : g / 100;
+        const p = Math.round(it.p * r * 10) / 10;
+        const c = Math.round(it.c * r * 10) / 10;
+        const f = Math.round(it.f * r * 10) / 10;
+        document.getElementById('q-calc').textContent = `${kc(p, c, f)}kcal (P${p}/C${c}/F${f})`;
+      }
+
+      function render() {
+        const cfg = DAYS[state.day] || DAYS.day1;
+        const tK = cfg.kcal - (state.cut ? 125 : 0);
+        const tC = cfg.c - (state.cut ? 31 : 0);
+        const list = state.wByDay[state.day] || [];
+
+        document.querySelectorAll('.day-btn').forEach((b) => b.classList.toggle('active', b.dataset.day === state.day));
+        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.v === state.view));
+
+        document.getElementById('view-workout').classList.toggle('hidden', state.view !== 'workout');
+        document.getElementById('view-diet').classList.toggle('hidden', state.view !== 'diet');
+        document.getElementById('view-plan').classList.toggle('hidden', state.view !== 'plan');
+
+        document.getElementById('w-hdr').textContent = (+state.weight).toFixed(1);
+        document.getElementById('w-inp').value = state.weight;
+        document.getElementById('cut-chk').checked = !!state.cut;
+        document.getElementById('hip-rng').value = state.pain;
+        document.getElementById('hip-txt').textContent = `${state.pain}/10`;
+        document.getElementById('key-inp').value = getKey();
+
+        // Bench
+        document.getElementById('bench-sec').classList.toggle('hidden', !cfg.bench);
+        if (cfg.bench) {
+          document.getElementById('b-stage').value = state.bStage;
+          document.getElementById('b-rpe1').value = String(state.bRpe1);
+          const bw = state.bStage === 's4_1' ? 102.5 : state.bStage === 's3_3' ? 97.5 : 95;
+          const br = state.bStage === 's4_1' ? 5 : 6;
+          const r1 = +state.bRpe1;
+          document.getElementById('b-cmd').textContent =
+            r1 <= 7 ? `↑ 第2组加至 ${bw + 2.5}kg×${br}！` : r1 >= 9 ? `↓ 第2组减至 ${bw - 2.5}kg×${br}` : `→ 第2组保持 ${bw}kg×${br}`;
+        }
+
+        // Exercises & Volume
+        document.getElementById('w-day-title').textContent = cfg.title;
+        let totV = 0;
+        const exBox = document.getElementById('ex-container');
+        exBox.innerHTML = '';
+        list.forEach((ex) => {
+          const v = ex.card ? 0 : Math.round((+ex.sets || 0) * (+ex.reps || 0) * (+ex.kg || 0));
+          totV += v;
+          const jd = judgeEx(ex, state.pain);
+          const d = document.createElement('div');
+          d.className = 'ex-item';
+          d.innerHTML = `
+            <div class="row">
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button type="button" class="chk ${ex.done ? 'done' : ''}" data-a="done">${ex.done ? '✓' : ''}</button>
+                <strong style="${ex.done ? 'text-decoration:line-through;opacity:0.55;' : ''}">${ex.name}</strong>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:12px;">
+                ${!ex.card && ex.kg > 0 ? `<span class="sub">${v}kg</span>` : ''}
+                <button type="button" class="btn" style="padding:1px 6px;" data-a="del">×</button>
+              </div>
+            </div>
+            <div class="row" style="padding-left:29px;font-size:12px;">
+              <div style="display:flex;align-items:center;gap:4px;">
+                <input type="number" value="${ex.sets}" class="inp" style="width:46px;padding:4px;" data-a="s" />×
+                <input type="number" value="${ex.reps}" class="inp" style="width:50px;padding:4px;" data-a="r" />
+                ${ex.card ? '分/秒' : `@ <input type="number" step="0.5" value="${ex.kg}" class="inp" style="width:60px;padding:4px;" data-a="k" />kg`}
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <span>RPE${ex.rpe}</span>
+                <input type="range" min="6" max="10" step="0.5" value="${ex.rpe}" style="width:68px;" data-a="rpe" />
+              </div>
+            </div>
+            <div style="padding-left:29px;font-size:12px;font-weight:600;" class="${jd.cls}">${jd.txt}</div>
+          `;
+          d.querySelector('[data-a="done"]').onclick = () => { ex.done = !ex.done; save(); render(); };
+          d.querySelector('[data-a="del"]').onclick = () => { state.wByDay[state.day] = list.filter((x) => x.id !== ex.id); save(); render(); };
+          d.querySelector('[data-a="s"]').onchange = (e) => { ex.sets = +e.target.value || 1; save(); render(); };
+          d.querySelector('[data-a="r"]').onchange = (e) => { ex.reps = +e.target.value || 1; save(); render(); };
+          const kEl = d.querySelector('[data-a="k"]');
+          if (kEl) kEl.onchange = (e) => { ex.kg = +e.target.value || 0; save(); render(); };
+          d.querySelector('[data-a="rpe"]').oninput = (e) => { ex.rpe = +e.target.value; save(); render(); };
+          exBox.appendChild(d);
+        });
+        document.getElementById('tot-vol').textContent = totV;
+        document.getElementById('hist-box').innerHTML = state.hist.slice(0, 5).map((h) => `<div class="row" style="background:var(--content);padding:6px 10px;border-radius:8px;"><span>${h.d} · ${h.t}</span><strong>容量 ${h.v}kg (RPE ${h.r})</strong></div>`).join('');
+
+        // Meals
+        syncLibSelect();
+        document.getElementById('crea-chk').checked = !!state.crea;
+        const eaten = state.meals.filter((m) => m.eaten);
+        const tot = eaten.reduce((a, m) => ({ p: a.p + (+m.p || 0), c: a.c + (+m.c || 0), f: a.f + (+m.f || 0) }), { p: 0, c: 0, f: 0 });
+        tot.p = Math.round(tot.p * 10) / 10; tot.c = Math.round(tot.c * 10) / 10; tot.f = Math.round(tot.f * 10) / 10;
+        const totK = kc(tot.p, tot.c, tot.f);
+        const remK = tK - totK;
+        const remP = Math.round(cfg.p - tot.p);
+        const remC = Math.round(tC - tot.c);
+
+        const setB = (id, v, m) => { document.getElementById(id).style.width = `${Math.min(100, Math.round((v / m) * 100))}%`; };
+        document.getElementById('t-cal').textContent = `${totK}/${tK}`; setB('b-cal', totK, tK);
+        document.getElementById('t-pro').textContent = `${tot.p}/${cfg.p}g`; setB('b-pro', tot.p, cfg.p);
+        document.getElementById('t-carb').textContent = `${tot.c}/${tC}g`; setB('b-carb', tot.c, tC);
+        document.getElementById('t-fat').textContent = `${tot.f}/${cfg.f}g`; setB('b-fat', tot.f, cfg.f);
+
+        const mBox = document.getElementById('meals-box');
+        mBox.innerHTML = '';
+        [
+          { k: 'breakfast', n: '早餐' }, { k: 'lunch', n: '午餐' }, { k: 'dinner', n: '晚餐' }, { k: 'snack', n: '加餐' }
+        ].forEach((sl) => {
+          const arr = state.meals.filter((m) => m.slot === sl.k);
+          const wrap = document.createElement('div');
+          const sp = Math.round(arr.reduce((s, x) => s + (+x.p || 0), 0));
+          const sc = Math.round(arr.reduce((s, x) => s + (+x.c || 0), 0));
+          const sf = Math.round(arr.reduce((s, x) => s + (+x.f || 0), 0));
+          wrap.innerHTML = `<div class="row" style="font-size:12.5px;"><strong>${sl.n}</strong><span class="sub">${kc(sp, sc, sf)}kcal · P${sp}/C${sc}/F${sf}</span></div>`;
+          arr.forEach((m) => {
+            const r = document.createElement('div');
+            r.className = 'meal-row';
+            r.innerHTML = `
+              <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+                <button type="button" class="chk ${m.eaten ? 'done' : ''}" style="width:18px;height:18px;" data-m="c">${m.eaten ? '✓' : ''}</button>
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${m.name}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                <span class="sub">${kc(m.p, m.c, m.f)}k(P${m.p})</span>
+                <button type="button" class="btn" style="padding:1px 6px;" data-m="d">×</button>
+              </div>
+            `;
+            r.querySelector('[data-m="c"]').onclick = () => { m.eaten = !m.eaten; save(); render(); };
+            r.querySelector('[data-m="d"]').onclick = () => { state.meals = state.meals.filter((x) => x.id !== m.id); save(); render(); };
+            wrap.appendChild(r);
+          });
+          mBox.appendChild(wrap);
+        });
+
+        // Verdict
+        const doneN = list.filter((x) => x.done).length;
+        const vp = document.getElementById('v-pill');
+        const vh = document.getElementById('v-head');
+        if (state.pain > 3 || remK < -180) {
+          vp.className = 'badge bad'; vp.textContent = '! 需调整';
+          vh.textContent = state.pain > 3 ? '左髋疼痛超阈值，请立即减载' : `热量超标 ${Math.abs(remK)} kcal`;
+        } else if (Math.abs(remK) <= 130 && tot.p >= 162 && doneN === list.length && state.crea) {
+          vp.className = 'badge ok'; vp.textContent = '✓ 今日完全 OK';
+          vh.textContent = '容量刺激、500kcal缺口与175g蛋白全部达标！';
+        } else {
+          vp.className = 'badge warn'; vp.textContent = `• ${cfg.tier}`;
+          vh.textContent = `训练 ${doneN}/${list.length} · 还差 ${remK} kcal (缺P ${Math.max(0, remP)}g / 缺C ${Math.max(0, remC)}g)`;
+        }
+
+        // Planner Solver
+        const pMap = {
+          chicken: { n: '鸡胸肉【生重】', p: 23, c: 0, f: 1.5 },
+          beef: { n: '瘦牛肉5%【生重】', p: 21, c: 0, f: 5 },
+          shrimp: { n: '虾仁/鱼【生重】', p: 19, c: 0.5, f: 1 },
+          salmon: { n: '三文鱼【生重】', p: 20, c: 0, f: 12 }
+        };
+        const cMap = {
+          pita: { n: 'IBIS阿拉伯饼', p: 9.2, c: 54, f: 1.4 },
+          potato: { n: '土豆【生重】', p: 2, c: 17.5, f: 0.1 },
+          rice: { n: '白米饭【熟重】', p: 2.6, c: 28.2, f: 0.3 },
+          rye: { n: 'K-Bio黑麦全麦', p: 6, c: 38.5, f: 1.4 }
+        };
+        const ps = pMap[document.getElementById('sol-p').value];
+        const cs = cMap[document.getElementById('sol-c').value];
+        const cg = Math.round(((Math.max(0, remC) / cs.c) * 100) / 5) * 5;
+        const pg = Math.round(((Math.max(0, remP - (cg / 100) * cs.p) / ps.p) * 100) / 5) * 5;
+        const solOut = document.getElementById('sol-out');
+        if (remK <= 80 && remP <= 8) {
+          solOut.innerHTML = `<span class="ok">✓ 今日营养目标已吃齐！</span>`;
+        } else {
+          const sp = Math.round(((pg / 100) * ps.p + (cg / 100) * cs.p) * 10) / 10;
+          const sc = Math.round(((cg / 100) * cs.c) * 10) / 10;
+          const sf = Math.round(((pg / 100) * ps.f + (cg / 100) * cs.f) * 10) / 10;
+          solOut.innerHTML = `
+            <div>建议称重：<strong>${ps.n} ${pg}g + ${cs.n} ${cg}g</strong></div>
+            <div class="sub">约 ${kc(sp, sc, sf)} kcal (P${sp}g / C${sc}g / F${sf}g)</div>
+            <button id="sol-add" type="button" class="btn btn-pri" style="margin-top:6px;width:100%;">一键加入晚餐</button>
+          `;
+          document.getElementById('sol-add').onclick = () => {
+            state.meals.push({ id: 'ms-' + Date.now(), slot: 'dinner', name: `${ps.n}${pg}g + ${cs.n}${cg}g`, p: sp, c: sc, f: sf, eaten: true });
+            save(); render();
+          };
+        }
+
+        // Future 5 days
+        const ks = ['day1', 'day2', 'day3', 'day4', 'day5'];
+        const si = ks.indexOf(state.day);
+        const f5 = document.getElementById('f5-list');
+        f5.innerHTML = '';
+        for (let i = 0; i < 5; i++) {
+          const dCfg = DAYS[ks[(si + i) % 5]];
+          const dk = dCfg.kcal - (state.cut ? 125 : 0);
+          const dc = dCfg.c - (state.cut ? 31 : 0);
+          f5.innerHTML += `<div class="row" style="background:var(--content);padding:7px 10px;border-radius:8px;"><span>+${i}天 · <strong>${dCfg.short}</strong> (${dCfg.tier})</span><span><strong>${dk}kcal</strong> (P175/C${dc}/F${dCfg.f})</span></div>`;
+        }
+        document.getElementById('f5-shop').textContent = '未来5天备餐采购参考：Skyr 1.25kg + 蛋白粉 150g + 鸡胸/瘦牛肉【生重】约 2.1kg + 土豆【生重】1.5kg + 阿拉伯饼 8-10张。';
+      }
+
+      // Camera Compress & Gemini Vision
+      function compress(file) {
+        return new Promise((res) => {
+          const rd = new FileReader();
+          rd.onload = (e) => {
+            const im = new Image();
+            im.onload = () => {
+              let w = im.width, h = im.height, m = 1024;
+              if (w > m || h > m) { if (w > h) { h = Math.round((h * m) / w); w = m; } else { w = Math.round((w * m) / h); h = m; } }
+              const c = document.createElement('canvas'); c.width = w; c.height = h;
+              c.getContext('2d').drawImage(im, 0, 0, w, h);
+              const url = c.toDataURL('image/jpeg', 0.8);
+              res({ url, b64: url.split(',')[1] });
+            };
+            im.src = e.target.result;
+          };
+          rd.readAsDataURL(file);
+        });
+      }
+
+      document.getElementById('cam-inp').onchange = async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const out = await compress(f);
+        imgB64 = out.b64;
+        document.getElementById('cam-img').src = out.url;
+        document.getElementById('cam-prev').classList.remove('hidden');
+        document.getElementById('cam-stat').textContent = '已压缩就绪，点击识别';
+      };
+
+      document.getElementById('cam-run').onclick = async () => {
+        const key = getKey().trim();
+        const st = document.getElementById('cam-stat');
+        if (!key) { document.getElementById('key-drawer').classList.remove('hidden'); st.textContent = '请先保存 Gemini API Key'; return; }
+        if (!imgB64) return;
+        st.textContent = 'AI 识别中…';
+        const hint = document.getElementById('cam-hint').value.trim();
+        const prompt = `你是运动营养师。识别图中食物或营养表(${hint})，返回JSON: {"note":"简评","items":[{"name":"名称","grams":200,"p100":20,"c100":5,"f100":3}]}`;
+        try {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: imgB64 } }] }], generationConfig: { responseMimeType: 'application/json' } })
+          });
+          const d = await r.json();
+          if (d.error) throw new Error(d.error.message);
+          const parsed = JSON.parse(d.candidates[0].content.parts[0].text);
+          st.textContent = '✓ ' + (parsed.note || '识别成功');
+          const resBox = document.getElementById('cam-res');
+          resBox.innerHTML = '';
+          (parsed.items || []).forEach((it) => {
+            const card = document.createElement('div');
+            card.style.cssText = 'background:var(--content);padding:8px 10px;border-radius:8px;font-size:12.5px;';
+            card.innerHTML = `
+              <div class="row"><strong>${it.name}</strong><span data-x="m"></span></div>
+              <div class="row" style="margin-top:5px;">
+                <input type="number" value="${it.grams || 150}" class="inp" style="width:80px;padding:4px;" data-x="g" />
+                <button type="button" class="btn btn-pri" data-x="add">入账 + 记住品类</button>
+              </div>
+            `;
+            const gi = card.querySelector('[data-x="g"]');
+            const ms = card.querySelector('[data-x="m"]');
+            const calc = () => {
+              const g = +gi.value || 0;
+              const p = Math.round(it.p100 * g) / 100, c = Math.round(it.c100 * g) / 100, f = Math.round(it.f100 * g) / 100;
+              ms.textContent = `${kc(p, c, f)}kcal (P${p}/C${c}/F${f})`;
+              return { g, p, c, f };
+            };
+            calc(); gi.oninput = calc;
+            card.querySelector('[data-x="add"]').onclick = (ev) => {
+              const v = calc();
+              state.meals.push({ id: 'ai-' + Date.now(), slot: document.getElementById('q-slot').value, name: `${it.name} ${v.g}g`, p: v.p, c: v.c, f: v.f, eaten: true });
+              if (!state.lib.some((x) => x.name === it.name)) {
+                state.lib.unshift({ id: 'mem-' + Date.now(), name: it.name, mode: '100g', u: 'g', def: v.g, p: it.p100, c: it.c100, f: it.f100 });
+              }
+              ev.target.textContent = '✓ 已入账'; ev.target.disabled = true;
+              save(); render();
+            };
+            resBox.appendChild(card);
+          });
+        } catch (err) {
+          st.textContent = '错误: ' + err.message;
+        }
+      };
+
+      // Events
+      document.querySelectorAll('.day-btn').forEach((b) => { b.onclick = () => { state.day = b.dataset.day; save(); render(); }; });
+      document.querySelectorAll('.nav-btn').forEach((b) => { b.onclick = () => { state.view = b.dataset.v; save(); render(); }; });
+      document.getElementById('key-btn').onclick = () => document.getElementById('key-drawer').classList.toggle('hidden');
+      document.getElementById('key-save').onclick = () => { setKey(document.getElementById('key-inp').value.trim()); document.getElementById('key-drawer').classList.add('hidden'); };
+      document.getElementById('w-btn').onclick = () => document.getElementById('w-drawer').classList.toggle('hidden');
+      document.getElementById('w-save').onclick = () => { state.weight = +document.getElementById('w-inp').value || 80; save(); render(); document.getElementById('w-drawer').classList.add('hidden'); };
+      document.getElementById('cut-chk').onchange = (e) => { state.cut = e.target.checked; save(); render(); };
+      document.getElementById('hip-rng').oninput = (e) => { state.pain = +e.target.value; save(); render(); };
+      document.getElementById('b-stage').onchange = (e) => { state.bStage = e.target.value; save(); render(); };
+      document.getElementById('b-rpe1').onchange = (e) => { state.bRpe1 = e.target.value; save(); render(); };
+      document.getElementById('crea-chk').onchange = (e) => { state.crea = e.target.checked; save(); render(); };
+
+      document.getElementById('bak-btn').onclick = () => {
+        document.getElementById('bak-drawer').classList.toggle('hidden');
+        document.getElementById('bak-txt').value = JSON.stringify(state);
+      };
+      document.getElementById('bak-apply').onclick = () => {
+        try { state = { ...state, ...JSON.parse(document.getElementById('bak-txt').value) }; save(); render(); document.getElementById('bak-msg').textContent = '✓ 已恢复'; }
+        catch (e) { document.getElementById('bak-msg').textContent = '格式错误'; }
+      };
+      document.getElementById('rst-btn').onclick = () => {
+        state.wByDay[state.day] = JSON.parse(JSON.stringify(DAYS[state.day].ex));
+        state.meals = defMeals(); state.crea = true; save(); render();
+      };
+
+      document.getElementById('save-vol-btn').onclick = () => {
+        const cfg = DAYS[state.day];
+        const list = state.wByDay[state.day] || [];
+        let v = 0, rs = 0, rc = 0;
+        list.forEach((x) => { if (!x.card && x.kg > 0) { const xv = Math.round(x.sets * x.reps * x.kg); v += xv; x.lastV = xv; rs += +x.rpe || 8; rc++; } });
+        const dt = new Date();
+        state.hist.unshift({ d: `${dt.getMonth() + 1}/${dt.getDate()}`, t: cfg.short, v, r: rc ? Math.round((rs / rc) * 10) / 10 : 7.5 });
+        save();
+        const tst = document.getElementById('vol-toast');
+        tst.textContent = `✓ 已归档 ${v}kg 容量！`; tst.classList.remove('hidden');
+        setTimeout(() => tst.classList.add('hidden'), 2500);
+        render();
+      };
+
+      document.getElementById('add-ex-f').onsubmit = (e) => {
+        e.preventDefault();
+        const n = document.getElementById('nx-n');
+        if (!n.value.trim()) return;
+        const r = +document.getElementById('nx-r').value || 12;
+        state.wByDay[state.day].push({ id: 'x-' + Date.now(), name: n.value.trim(), sets: +document.getElementById('nx-s').value || 3, reps: r, kg: +document.getElementById('nx-k').value || 20, minR: r - 2, maxR: r + 2, step: 2.5, rpe: 8, lastV: 0, done: false });
+        n.value = ''; save(); render();
+      };
+
+      document.getElementById('q-lib').onchange = (e) => {
+        const it = state.lib.find((x) => x.id === e.target.value);
+        if (it) document.getElementById('q-g').value = it.def || 200;
+        updateQCalc();
+      };
+      document.getElementById('q-g').oninput = updateQCalc;
+      document.querySelectorAll('.g-btn').forEach((b) => { b.onclick = () => { document.getElementById('q-g').value = b.dataset.g; updateQCalc(); }; });
+
+      document.getElementById('q-form').onsubmit = (e) => {
+        e.preventDefault();
+        const it = state.lib.find((x) => x.id === document.getElementById('q-lib').value);
+        if (!it) return;
+        const g = +document.getElementById('q-g').value || 0;
+        const r = it.mode === 'serv' ? g : g / 100;
+        const p = Math.round(it.p * r * 10) / 10, c = Math.round(it.c * r * 10) / 10, f = Math.round(it.f * r * 10) / 10;
+        state.meals.push({ id: 'mq-' + Date.now(), slot: document.getElementById('q-slot').value, name: it.mode === 'serv' ? `${it.name}×${g}` : `${it.name} ${g}g`, p, c, f, eaten: true });
+        save(); render();
+      };
+
+      document.getElementById('sol-p').onchange = render;
+      document.getElementById('sol-c').onchange = render;
+
+      document.querySelectorAll('.ask-chip').forEach((b) => {
+        b.onclick = () => { document.getElementById('ask-inp').value = b.dataset.q; document.getElementById('ask-form').dispatchEvent(new Event('submit')); };
+      });
+
+      document.getElementById('ask-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const q = document.getElementById('ask-inp').value.trim();
+        if (!q) return;
+        const out = document.getElementById('ask-out');
+        out.classList.remove('hidden');
+        const key = getKey().trim();
+        if (!key) {
+          out.textContent = '请先点右上角「🤖 Key」保存免费 Gemini API Key，即可根据你的实时容量、RPE和三餐记录进行深度私教问答！';
+          return;
+        }
+        out.textContent = '私教思考中…';
+        const cfg = DAYS[state.day];
+        const ctx = `你是用户的私人健身教练+营养师。用户178cm, ${state.weight}kg, 目标13%体脂薄肌，补肩中束与三头，左髋恢复期(疼痛${state.pain}/10)。肉/土豆按生重，米饭按熟重。今日${cfg.title}，动作数据:${JSON.stringify(state.wByDay[state.day])}，已吃饮食:${JSON.stringify(state.meals)}。请精炼给出可执行克数或配重建议。问题:${q}`;
+        try {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: ctx }] }] })
+          });
+          const d = await r.json();
+          if (d.error) throw new Error(d.error.message);
+          out.textContent = d.candidates?.[0]?.content?.parts?.[0]?.text || '未返回内容';
+        } catch (err) {
+          out.textContent = '请求失败: ' + err.message;
+        }
+      };
+
+      render();
+    })();
+  </script>
+</body>
+</html>
