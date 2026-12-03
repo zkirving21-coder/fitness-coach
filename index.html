@@ -167,6 +167,7 @@
         <input id="w-inp" type="number" step="0.1" class="inp" placeholder="今日空腹kg" />
         <button id="w-save" type="button" class="btn btn-pri" style="flex-shrink:0;">记录</button>
       </div>
+      <div id="w-stats" style="margin-top:8px;font-size:12px;line-height:1.6;"></div>
     </section>
 
     <!-- Backup Drawer -->
@@ -249,11 +250,14 @@
         <div id="vol-toast" class="sub ok hidden" style="margin-top:4px;font-weight:600;"></div>
         <div id="ex-container" style="margin-top:6px;"></div>
 
-        <form id="add-ex-f" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:5px;margin-top:10px;">
+        <div class="sub" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 30px;gap:5px;margin-top:10px;">
+          <span>新动作名</span><span>组数</span><span>次数</span><span>重量kg</span><span></span>
+        </div>
+        <form id="add-ex-f" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 30px;gap:5px;margin-top:3px;">
           <input id="nx-n" type="text" required placeholder="加动作" class="inp" />
-          <input id="nx-s" type="number" value="3" class="inp" />
-          <input id="nx-r" type="number" value="12" class="inp" />
-          <input id="nx-k" type="number" step="0.5" value="20" class="inp" />
+          <input id="nx-s" type="number" value="3" placeholder="组" title="组数" class="inp" />
+          <input id="nx-r" type="number" value="12" placeholder="次" title="次数" class="inp" />
+          <input id="nx-k" type="number" step="0.5" value="20" placeholder="kg" title="重量kg" class="inp" />
           <button type="submit" class="btn btn-pri">+</button>
         </form>
       </section>
@@ -419,7 +423,7 @@
           ex: [
             { id: '1-1', name: '杠铃卧推(工作组)', sets: 2, reps: 6, kg: 95, minR: 6, maxR: 6, step: 2.5, rpe: 8, lastV: 1140, done: false },
             { id: '1-2', name: '哑铃上斜卧推(双哑铃总重)', sets: 3, reps: 12, kg: 65, minR: 10, maxR: 12, step: 2.5, rpe: 8, lastV: 2340, done: false },
-            { id: '1-3', name: '双杠臂屈伸(按自重80kg计)', sets: 3, reps: 12, kg: 80, minR: 10, maxR: 12, step: 2.5, rpe: 8, lastV: 2880, done: false },
+            { id: '1-3', name: '双杠臂屈伸(按自重计)', sets: 3, reps: 12, kg: 80, minR: 10, maxR: 12, step: 2.5, rpe: 8, lastV: 2880, done: false },
             { id: '1-4', name: '过顶绳索臂屈伸【重点三头】', sets: 4, reps: 13, kg: 25, minR: 12, maxR: 15, step: 2, rpe: 8, lastV: 1200, done: false },
             { id: '1-5', name: '绳索下压【重点三头】', sets: 3, reps: 14, kg: 27.5, minR: 12, maxR: 15, step: 2, rpe: 8, lastV: 1100, done: false },
             { id: '1-6', name: '练后无坡度有氧(20分钟)', sets: 1, reps: 20, kg: 0, rpe: 7, card: true, done: false }
@@ -428,7 +432,7 @@
         day2: {
           short: 'Day 2 拉', title: 'Day 2 拉 (背+二头+20m有氧)', tier: '力量日', kcal: 2500, p: 175, f: 67, c: 300, bench: false,
           ex: [
-            { id: '2-1', name: '引体向上(自重80kg计)', sets: 4, reps: 9, kg: 80, minR: 8, maxR: 10, step: 2.5, rpe: 8, lastV: 2720, done: false },
+            { id: '2-1', name: '引体向上(按自重计)', sets: 4, reps: 9, kg: 80, minR: 8, maxR: 10, step: 2.5, rpe: 8, lastV: 2720, done: false },
             { id: '2-2', name: '胸垫支撑划船', sets: 4, reps: 9, kg: 60, minR: 8, maxR: 10, step: 2.5, rpe: 8, lastV: 2040, done: false },
             { id: '2-3', name: '宽距对握下拉', sets: 3, reps: 11, kg: 85, minR: 10, maxR: 12, step: 2.5, rpe: 8, lastV: 2700, done: false },
             { id: '2-4', name: '面拉', sets: 3, reps: 15, kg: 17.5, minR: 15, maxR: 18, step: 1.5, rpe: 7.5, lastV: 787, done: false },
@@ -463,7 +467,13 @@
       const kc = (p, c, f) => Math.round((+p || 0) * 4 + (+c || 0) * 4 + (+f || 0) * 9);
       const exVol = (ex) => (ex.card ? 0 : Math.round((+ex.sets || 0) * (+ex.reps || 0) * (+ex.kg || 0)));
       const pad2 = (n) => String(n).padStart(2, '0');
-      const todayStr = () => { const t = new Date(); return `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`; };
+      const dateStr = (t) => `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`;
+      const todayStr = () => dateStr(new Date());
+      const num = (v) => (Number.isFinite(+v) ? +v : 0);
+      const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+      // 按自重计重量的动作（双杠臂屈伸、引体向上）
+      const BW_IDS = ['1-3', '2-1'];
 
       // 卧推阶段 → 工作组的组数/次数/起始重量（不含 65kg×15 热身组）
       const BENCH_ID = '1-1';
@@ -502,12 +512,32 @@
           day: 'day1', view: 'workout', cut: false, weight: 80.0, pain: 1,
           bStage: 's3_1', bRpe1: '8', crea: true, lib: JSON.parse(JSON.stringify(DEF_LIB)),
           wByDay: w, meals: defMeals(),
-          hist: [{ d: '11/29', t: 'Day 1 推', v: 8960, r: 8.4 }]
+          hist: [{ d: '11/29', t: 'Day 1 推', v: 8960, r: 8.4 }],
+          wLog: []
         };
       }
 
+      // 补齐旧版本/备份里缺失的字段，避免升级或导入后报错
+      function normalize(s) {
+        const d = initS();
+        if (!s || typeof s !== 'object') return d;
+        const out = { ...d, ...s };
+        if (!DAYS[out.day]) out.day = 'day1';
+        if (!['workout', 'diet', 'plan'].includes(out.view)) out.view = 'workout';
+        if (!out.wByDay || typeof out.wByDay !== 'object') out.wByDay = {};
+        Object.keys(DAYS).forEach((k) => { if (!Array.isArray(out.wByDay[k])) out.wByDay[k] = d.wByDay[k]; });
+        ['meals', 'hist', 'lib', 'wLog'].forEach((k) => { if (!Array.isArray(out[k])) out[k] = d[k]; });
+        if (!out.lib.length) out.lib = d.lib;
+        out.weight = num(out.weight) || 80;
+        out.pain = num(out.pain);
+        Object.values(out.wByDay).forEach((arr) => arr.forEach((x) => {
+          if (typeof x.name === 'string') x.name = x.name.replace('(按自重80kg计)', '(按自重计)').replace('(自重80kg计)', '(按自重计)');
+        }));
+        return out;
+      }
+
       let state;
-      try { state = JSON.parse(localStorage.getItem(S_KEY)) || initS(); } catch (e) { state = initS(); }
+      try { state = normalize(JSON.parse(localStorage.getItem(S_KEY))); } catch (e) { state = initS(); }
       const save = () => { try { localStorage.setItem(S_KEY, JSON.stringify(state)); } catch (e) {} };
       const getKey = () => { try { return localStorage.getItem(K_KEY) || ''; } catch (e) { return ''; } };
       const setKey = (v) => { try { localStorage.setItem(K_KEY, v); } catch (e) {} };
@@ -536,6 +566,40 @@
       }
       rollDay();
 
+      // 体重周平均：每 7 天窗口至少称 3 次才算有效
+      function weightStats() {
+        const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        const ago = (ds) => Math.round((t0 - new Date(ds + 'T00:00:00')) / 864e5);
+        const win = (from, to) => {
+          const xs = state.wLog.filter((e) => { const a = ago(e.ds); return a >= from && a <= to; }).map((e) => e.kg);
+          return { n: xs.length, avg: xs.length >= 3 ? xs.reduce((a, b) => a + b, 0) / xs.length : null };
+        };
+        const w0 = win(0, 6), w1 = win(7, 13), w2 = win(14, 20);
+        const plateau = w0.avg != null && w1.avg != null && w2.avg != null && (w1.avg - w0.avg) < 0.2 && (w2.avg - w1.avg) < 0.2;
+        return { w0, w1, w2, plateau };
+      }
+
+      function renderWeight() {
+        const ws = weightStats();
+        const f = (x) => (x == null ? '—' : x.toFixed(2));
+        const lines = [];
+        lines.push(`本周均值 <strong>${f(ws.w0.avg)}</strong>kg (${ws.w0.n}次) · 上周 <strong>${f(ws.w1.avg)}</strong>kg (${ws.w1.n}次)`);
+        if (ws.w0.avg != null && ws.w1.avg != null) {
+          const dlt = ws.w0.avg - ws.w1.avg;
+          lines.push(`周变化 <strong class="${dlt <= -0.2 ? 'ok' : 'warn'}">${dlt > 0 ? '+' : ''}${dlt.toFixed(2)}kg</strong>（目标每周降 ≥0.2kg）`);
+        } else {
+          lines.push('<span class="sub">每周至少称 3 次才能算周平均</span>');
+        }
+        if (ws.plateau) {
+          lines.push(state.cut
+            ? '<span class="warn">连续两周周均降幅 &lt;0.2kg，已在减热 125kcal 中</span>'
+            : '<span class="bad">连续两周周均降幅 &lt;0.2kg → 建议勾选「减热125kcal」</span>');
+        }
+        const recent = state.wLog.slice(-7).reverse().map((e) => `${e.ds.slice(5)}: ${e.kg}`).join(' · ');
+        if (recent) lines.push(`<span class="sub">最近：${recent}</span>`);
+        document.getElementById('w-stats').innerHTML = lines.join('<br>');
+      }
+
       let imgB64 = null;
 
       function syncLibSelect() {
@@ -549,7 +613,7 @@
           sel.appendChild(o);
         });
         if (cur && state.lib.some((x) => x.id === cur)) sel.value = cur;
-        else sel.value = 'f-chk';
+        else sel.value = state.lib.some((x) => x.id === 'f-chk') ? 'f-chk' : (state.lib[0] || {}).id || '';
         updateQCalc();
       }
 
@@ -582,7 +646,7 @@
             <div class="row">
               <div style="display:flex;gap:8px;align-items:center;">
                 <button type="button" class="chk ${ex.done ? 'done' : ''}" data-a="done">${ex.done ? '✓' : ''}</button>
-                <strong style="${ex.done ? 'text-decoration:line-through;opacity:0.55;' : ''}">${ex.name}</strong>
+                <strong style="${ex.done ? 'text-decoration:line-through;opacity:0.55;' : ''}">${esc(ex.name)}</strong>
               </div>
               <div style="display:flex;align-items:center;gap:6px;font-size:12px;">
                 <span class="sub" data-a="v"></span>
@@ -604,7 +668,13 @@
           `;
           const refresh = () => {
             const v = exVol(ex);
-            d.querySelector('[data-a="v"]').textContent = v > 0 ? `${v}kg` : '';
+            const vEl = d.querySelector('[data-a="v"]');
+            if (v > 0 && ex.lastV > 0) {
+              const dv = v - ex.lastV;
+              vEl.innerHTML = `${v}kg <span class="${dv > 0 ? 'ok' : dv < 0 ? 'warn' : ''}">(上次${ex.lastV}${dv ? `，${dv > 0 ? '+' : ''}${dv}` : ''})</span>`;
+            } else {
+              vEl.textContent = v > 0 ? `${v}kg` : '';
+            }
             d.querySelector('[data-a="rpe-l"]').textContent = `RPE${ex.rpe}`;
             const jd = judgeEx(ex, state.pain);
             const jEl = d.querySelector('[data-a="jd"]');
@@ -646,7 +716,7 @@
         document.getElementById('cut-chk').checked = !!state.cut;
         document.getElementById('hip-rng').value = state.pain;
         document.getElementById('hip-txt').textContent = `${state.pain}/10`;
-        document.getElementById('key-inp').value = getKey();
+        renderWeight();
 
         // Bench
         document.getElementById('bench-sec').classList.toggle('hidden', !cfg.bench);
@@ -666,7 +736,7 @@
         const totV = list.reduce((s, ex) => s + exVol(ex), 0);
         document.getElementById('tot-vol').textContent = totV;
         const hBox = document.getElementById('hist-box');
-        hBox.innerHTML = state.hist.slice(0, 5).map((h, i) => `<div class="row" style="background:var(--content);padding:6px 10px;border-radius:8px;"><span>${h.d} · ${h.t}</span><span style="display:flex;align-items:center;gap:6px;"><strong>容量 ${h.v}kg (RPE ${h.r})</strong><button type="button" class="btn" style="padding:1px 6px;" data-hi="${i}">×</button></span></div>`).join('');
+        hBox.innerHTML = state.hist.slice(0, 5).map((h, i) => `<div class="row" style="background:var(--content);padding:6px 10px;border-radius:8px;"><span>${esc(h.d)} · ${esc(h.t)}</span><span style="display:flex;align-items:center;gap:6px;"><strong>容量 ${num(h.v)}kg (RPE ${num(h.r)})</strong><button type="button" class="btn" style="padding:1px 6px;" data-hi="${i}">×</button></span></div>`).join('');
         hBox.querySelectorAll('[data-hi]').forEach((b) => {
           b.onclick = () => {
             const h = state.hist[+b.dataset.hi];
@@ -698,9 +768,10 @@
         ].forEach((sl) => {
           const arr = state.meals.filter((m) => m.slot === sl.k);
           const wrap = document.createElement('div');
-          const sp = Math.round(arr.reduce((s, x) => s + (+x.p || 0), 0));
-          const sc = Math.round(arr.reduce((s, x) => s + (+x.c || 0), 0));
-          const sf = Math.round(arr.reduce((s, x) => s + (+x.f || 0), 0));
+          const ea = arr.filter((x) => x.eaten);
+          const sp = Math.round(ea.reduce((s, x) => s + (+x.p || 0), 0));
+          const sc = Math.round(ea.reduce((s, x) => s + (+x.c || 0), 0));
+          const sf = Math.round(ea.reduce((s, x) => s + (+x.f || 0), 0));
           wrap.innerHTML = `<div class="row" style="font-size:12.5px;"><strong>${sl.n}</strong><span class="sub">${kc(sp, sc, sf)}kcal · P${sp}/C${sc}/F${sf}</span></div>`;
           arr.forEach((m) => {
             const r = document.createElement('div');
@@ -708,7 +779,7 @@
             r.innerHTML = `
               <div style="display:flex;align-items:center;gap:7px;min-width:0;">
                 <button type="button" class="chk ${m.eaten ? 'done' : ''}" style="width:18px;height:18px;" data-m="c">${m.eaten ? '✓' : ''}</button>
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${m.name}</span>
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(m.name)}</span>
               </div>
               <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
                 <span class="sub">${kc(m.p, m.c, m.f)}k(P${m.p})</span>
@@ -734,7 +805,8 @@
           vh.textContent = '容量刺激、500kcal缺口与175g蛋白全部达标！';
         } else {
           vp.className = 'badge warn'; vp.textContent = `• ${cfg.tier}`;
-          vh.textContent = `训练 ${doneN}/${list.length} · 还差 ${remK} kcal (缺P ${Math.max(0, remP)}g / 缺C ${Math.max(0, remC)}g)`;
+          const kTxt = remK >= 0 ? `还差 ${remK} kcal` : `已超 ${-remK} kcal`;
+          vh.textContent = `训练 ${doneN}/${list.length} · ${kTxt} (缺P ${Math.max(0, remP)}g / 缺C ${Math.max(0, remC)}g)`;
         }
 
         // Planner Solver
@@ -787,11 +859,32 @@
       }
 
       // Camera Compress & Gemini Vision
+      // Key 放在请求头里，不出现在 URL 中
+      async function gemini(key, body) {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify(body)
+        });
+        let d;
+        try { d = await r.json(); } catch (e) { throw new Error(`HTTP ${r.status}`); }
+        if (d.error) throw new Error(d.error.message || `HTTP ${r.status}`);
+        const c0 = d.candidates && d.candidates[0];
+        const text = ((c0 && c0.content && c0.content.parts) || []).map((x) => x.text || '').join('');
+        if (!text) {
+          if (d.promptFeedback && d.promptFeedback.blockReason) throw new Error(`被安全策略拦截(${d.promptFeedback.blockReason})`);
+          throw new Error(c0 && c0.finishReason ? `未返回内容(${c0.finishReason})` : '未返回内容');
+        }
+        return text;
+      }
+
       function compress(file) {
-        return new Promise((res) => {
+        return new Promise((res, rej) => {
           const rd = new FileReader();
+          rd.onerror = () => rej(new Error('读取图片失败'));
           rd.onload = (e) => {
             const im = new Image();
+            im.onerror = () => rej(new Error('浏览器无法打开这张图片（如 HEIC 格式），请换 JPG/PNG 或截图后再试'));
             im.onload = () => {
               let w = im.width, h = im.height, m = 1024;
               if (w > m || h > m) { if (w > h) { h = Math.round((h * m) / w); w = m; } else { w = Math.round((w * m) / h); h = m; } }
@@ -807,48 +900,59 @@
       }
 
       document.getElementById('cam-inp').onchange = async (e) => {
-        const f = e.target.files?.[0];
+        const f = e.target.files && e.target.files[0];
+        e.target.value = ''; // 允许重复选同一张图
         if (!f) return;
-        const out = await compress(f);
-        imgB64 = out.b64;
-        document.getElementById('cam-img').src = out.url;
+        const st = document.getElementById('cam-stat');
         document.getElementById('cam-prev').classList.remove('hidden');
-        document.getElementById('cam-stat').textContent = '已压缩就绪，点击识别';
+        st.textContent = '压缩中…';
+        try {
+          const out = await compress(f);
+          imgB64 = out.b64;
+          document.getElementById('cam-img').src = out.url;
+          st.textContent = '已压缩就绪，点击识别';
+        } catch (err) {
+          imgB64 = null;
+          document.getElementById('cam-img').removeAttribute('src');
+          st.textContent = '错误: ' + err.message;
+        }
       };
 
       document.getElementById('cam-run').onclick = async () => {
         const key = getKey().trim();
         const st = document.getElementById('cam-stat');
         if (!key) { document.getElementById('key-drawer').classList.remove('hidden'); st.textContent = '请先保存 Gemini API Key'; return; }
-        if (!imgB64) return;
+        if (!imgB64) { st.textContent = '请先选择一张图片'; return; }
         st.textContent = 'AI 识别中…';
         const hint = document.getElementById('cam-hint').value.trim();
         const prompt = `你是运动营养师。识别图中食物或营养表(${hint})，返回JSON: {"note":"简评","items":[{"name":"名称","grams":200,"p100":20,"c100":5,"f100":3}]}`;
         try {
-          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: imgB64 } }] }], generationConfig: { responseMimeType: 'application/json' } })
-          });
-          const d = await r.json();
-          if (d.error) throw new Error(d.error.message);
-          const parsed = JSON.parse(d.candidates[0].content.parts[0].text);
+          const text = await gemini(key, { contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: imgB64 } }] }], generationConfig: { responseMimeType: 'application/json' } });
+          let parsed;
+          try { parsed = JSON.parse(text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '')); } catch (e) { throw new Error('AI 返回的不是有效 JSON，请重试'); }
           st.textContent = '✓ ' + (parsed.note || '识别成功');
           const resBox = document.getElementById('cam-res');
           resBox.innerHTML = '';
-          (parsed.items || []).forEach((it) => {
+          const items = (Array.isArray(parsed.items) ? parsed.items : []).map((it) => ({
+            name: String((it && it.name) || '未命名食物').slice(0, 60),
+            grams: num(it && it.grams) || 150,
+            p100: num(it && it.p100), c100: num(it && it.c100), f100: num(it && it.f100)
+          }));
+          if (!items.length) st.textContent += '（没有识别到食物）';
+          items.forEach((it) => {
             const card = document.createElement('div');
             card.style.cssText = 'background:var(--content);padding:8px 10px;border-radius:8px;font-size:12.5px;';
             card.innerHTML = `
-              <div class="row"><strong>${it.name}</strong><span data-x="m"></span></div>
+              <div class="row"><strong>${esc(it.name)}</strong><span data-x="m"></span></div>
               <div class="row" style="margin-top:5px;">
-                <input type="number" value="${it.grams || 150}" class="inp" style="width:80px;padding:4px;" data-x="g" />
+                <input type="number" value="${it.grams}" class="inp" style="width:80px;padding:4px;" data-x="g" />
                 <button type="button" class="btn btn-pri" data-x="add">入账 + 记住品类</button>
               </div>
             `;
             const gi = card.querySelector('[data-x="g"]');
             const ms = card.querySelector('[data-x="m"]');
             const calc = () => {
-              const g = +gi.value || 0;
+              const g = num(gi.value);
               const p = Math.round(it.p100 * g) / 100, c = Math.round(it.c100 * g) / 100, f = Math.round(it.f100 * g) / 100;
               ms.textContent = `${kc(p, c, f)}kcal (P${p}/C${c}/F${f})`;
               return { g, p, c, f };
@@ -856,9 +960,10 @@
             calc(); gi.oninput = calc;
             card.querySelector('[data-x="add"]').onclick = (ev) => {
               const v = calc();
-              state.meals.push({ id: 'ai-' + Date.now(), slot: document.getElementById('q-slot').value, name: `${it.name} ${v.g}g`, p: v.p, c: v.c, f: v.f, eaten: true });
+              const uid = Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+              state.meals.push({ id: 'ai-' + uid, slot: document.getElementById('q-slot').value, name: `${it.name} ${v.g}g`, p: v.p, c: v.c, f: v.f, eaten: true });
               if (!state.lib.some((x) => x.name === it.name)) {
-                state.lib.unshift({ id: 'mem-' + Date.now(), name: it.name, mode: '100g', u: 'g', def: v.g, p: it.p100, c: it.c100, f: it.f100 });
+                state.lib.unshift({ id: 'mem-' + uid, name: it.name, mode: '100g', u: 'g', def: v.g, p: it.p100, c: it.c100, f: it.f100 });
               }
               ev.target.textContent = '✓ 已入账'; ev.target.disabled = true;
               save(); render();
@@ -873,10 +978,27 @@
       // Events
       document.querySelectorAll('.day-btn').forEach((b) => { b.onclick = () => { state.day = b.dataset.day; save(); render(); }; });
       document.querySelectorAll('.nav-btn').forEach((b) => { b.onclick = () => { state.view = b.dataset.v; save(); render(); }; });
-      document.getElementById('key-btn').onclick = () => document.getElementById('key-drawer').classList.toggle('hidden');
+      document.getElementById('key-btn').onclick = () => {
+        const kd = document.getElementById('key-drawer');
+        kd.classList.toggle('hidden');
+        if (!kd.classList.contains('hidden')) document.getElementById('key-inp').value = getKey();
+      };
       document.getElementById('key-save').onclick = () => { setKey(document.getElementById('key-inp').value.trim()); document.getElementById('key-drawer').classList.add('hidden'); };
       document.getElementById('w-btn').onclick = () => document.getElementById('w-drawer').classList.toggle('hidden');
-      document.getElementById('w-save').onclick = () => { state.weight = +document.getElementById('w-inp').value || 80; save(); render(); document.getElementById('w-drawer').classList.add('hidden'); };
+      document.getElementById('w-save').onclick = () => {
+        const kg = Math.round(+document.getElementById('w-inp').value * 10) / 10;
+        if (!(kg > 30 && kg < 250)) return;
+        const old = state.weight;
+        state.weight = kg;
+        const ds = todayStr();
+        const i = state.wLog.findIndex((e) => e.ds === ds);
+        if (i >= 0) state.wLog[i].kg = kg; else state.wLog.push({ ds, kg });
+        state.wLog.sort((a, b) => (a.ds < b.ds ? -1 : 1));
+        if (state.wLog.length > 180) state.wLog = state.wLog.slice(-180);
+        // 自重动作：没另外改过重量的，跟着体重更新
+        Object.values(state.wByDay).forEach((arr) => arr.forEach((x) => { if (BW_IDS.includes(x.id) && x.kg === old) x.kg = kg; }));
+        save(); render();
+      };
       document.getElementById('cut-chk').onchange = (e) => { state.cut = e.target.checked; save(); render(); };
       document.getElementById('hip-rng').oninput = (e) => { state.pain = +e.target.value; save(); render(); };
       document.getElementById('b-stage').onchange = (e) => {
@@ -894,7 +1016,7 @@
         document.getElementById('bak-txt').value = JSON.stringify(state);
       };
       document.getElementById('bak-apply').onclick = () => {
-        try { state = { ...state, ...JSON.parse(document.getElementById('bak-txt').value) }; save(); render(); document.getElementById('bak-msg').textContent = '✓ 已恢复'; }
+        try { const parsed = JSON.parse(document.getElementById('bak-txt').value); if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('bad'); state = normalize({ ...state, ...parsed }); save(); render(); document.getElementById('bak-msg').textContent = '✓ 已恢复'; }
         catch (e) { document.getElementById('bak-msg').textContent = '格式错误'; }
       };
       document.getElementById('rst-btn').onclick = () => {
@@ -969,15 +1091,9 @@
         }
         out.textContent = '私教思考中…';
         const cfg = DAYS[state.day];
-        const ctx = `你是用户的私人健身教练+营养师。用户178cm, ${state.weight}kg, 目标13%体脂薄肌，补肩中束与三头，左髋恢复期(疼痛${state.pain}/10)。肉/土豆按生重，米饭按熟重。今日${cfg.title}，动作数据:${JSON.stringify(state.wByDay[state.day])}，已吃饮食:${JSON.stringify(state.meals)}。请精炼给出可执行克数或配重建议。问题:${q}`;
+        const ctx = `你是用户的私人健身教练+营养师。用户178cm, ${state.weight}kg, 目标13%体脂薄肌，补肩中束与三头，左髋恢复期(疼痛${state.pain}/10)。肉/土豆按生重，米饭按熟重。今日${cfg.title}，动作数据:${JSON.stringify(state.wByDay[state.day])}，已吃饮食:${JSON.stringify(state.meals.filter((m) => m.eaten))}。请精炼给出可执行克数或配重建议。问题:${q}`;
         try {
-          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts: [{ text: ctx }] }] })
-          });
-          const d = await r.json();
-          if (d.error) throw new Error(d.error.message);
-          out.textContent = d.candidates?.[0]?.content?.parts?.[0]?.text || '未返回内容';
+          out.textContent = await gemini(key, { contents: [{ parts: [{ text: ctx }] }] });
         } catch (err) {
           out.textContent = '请求失败: ' + err.message;
         }
