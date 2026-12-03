@@ -461,9 +461,26 @@
       };
 
       const kc = (p, c, f) => Math.round((+p || 0) * 4 + (+c || 0) * 4 + (+f || 0) * 9);
+      const exVol = (ex) => (ex.card ? 0 : Math.round((+ex.sets || 0) * (+ex.reps || 0) * (+ex.kg || 0)));
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const todayStr = () => { const t = new Date(); return `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`; };
+
+      // 卧推阶段 → 工作组的组数/次数/起始重量（不含 65kg×15 热身组）
+      const BENCH_ID = '1-1';
+      const BENCH_STAGE = {
+        s3_1: { sets: 2, reps: 6, kg: 95 },
+        s3_2: { sets: 3, reps: 6, kg: 95 },
+        s3_3: { sets: 4, reps: 6, kg: 97.5 },
+        s4_1: { sets: 2, reps: 5, kg: 102.5 }
+      };
 
       function judgeEx(ex, pain) {
         if (ex.card || ex.kg <= 0) return { cls: 'sub', txt: '按时率与姿态控制完成' };
+        if (ex.id === BENCH_ID) {
+          if (ex.rpe <= 7) return { cls: 'ok', txt: `↑ 偏轻松(RPE${ex.rpe})：下次 +2.5kg → ${ex.kg + 2.5}kg` };
+          if (ex.rpe >= 9) return { cls: 'warn', txt: `↓ RPE${ex.rpe} 偏高：下次 ${ex.kg - 2.5}kg，保持 RPE8` };
+          return { cls: 'pri-txt', txt: '→ 工作组保持 RPE8，按上方阶段推进加组/加重' };
+        }
         if (pain > 3 && /腿|臀|内收/.test(ex.name)) return { cls: 'warn', txt: '↓ 左髋疼痛>3：建议减重10-15%' };
         if (ex.rpe >= 9.5 || ex.reps < (ex.minR || 6)) return { cls: 'warn', txt: `↓ 疲劳预警(RPE${ex.rpe})：下次微降配重保质量` };
         if (ex.reps >= (ex.maxR || 12) && ex.rpe <= 8.5) return { cls: 'ok', txt: `↑ 达标！下次建议 +${ex.step || 2}kg → ${ex.kg + (ex.step || 2)}kg` };
@@ -495,6 +512,30 @@
       const getKey = () => { try { return localStorage.getItem(K_KEY) || ''; } catch (e) { return ''; } };
       const setKey = (v) => { try { localStorage.setItem(K_KEY, v); } catch (e) {} };
 
+      // 只清打勾状态，保留已经改过的组数/次数/重量和自加动作
+      function resetDone(k) {
+        const defs = DAYS[k] ? DAYS[k].ex : [];
+        (state.wByDay[k] || []).forEach((x) => {
+          const d0 = defs.find((y) => y.id === x.id);
+          x.done = d0 ? !!d0.done : false;
+        });
+      }
+
+      // 跨天自动清空当日饮食与训练打勾
+      function rollDay() {
+        const t = todayStr();
+        if (state.lastDate === t) return false;
+        if (state.lastDate) {
+          state.meals = defMeals();
+          state.crea = true;
+          Object.keys(state.wByDay).forEach(resetDone);
+        }
+        state.lastDate = t;
+        save();
+        return true;
+      }
+      rollDay();
+
       let imgB64 = null;
 
       function syncLibSelect() {
@@ -525,6 +566,69 @@
       }
 
       function render() {
+        renderExList();
+        renderRest();
+      }
+
+      // 只在增删动作/切换日/打勾时整体重建动作列表；改数值时只局部刷新，避免滑块中断和键盘收起
+      function renderExList() {
+        const list = state.wByDay[state.day] || [];
+        const exBox = document.getElementById('ex-container');
+        exBox.innerHTML = '';
+        list.forEach((ex) => {
+          const d = document.createElement('div');
+          d.className = 'ex-item';
+          d.innerHTML = `
+            <div class="row">
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button type="button" class="chk ${ex.done ? 'done' : ''}" data-a="done">${ex.done ? '✓' : ''}</button>
+                <strong style="${ex.done ? 'text-decoration:line-through;opacity:0.55;' : ''}">${ex.name}</strong>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:12px;">
+                <span class="sub" data-a="v"></span>
+                <button type="button" class="btn" style="padding:1px 6px;" data-a="del">×</button>
+              </div>
+            </div>
+            <div class="row" style="padding-left:29px;font-size:12px;">
+              <div style="display:flex;align-items:center;gap:4px;">
+                <input type="number" value="${ex.sets}" class="inp" style="width:46px;padding:4px;" data-a="s" />×
+                <input type="number" value="${ex.reps}" class="inp" style="width:50px;padding:4px;" data-a="r" />
+                ${ex.card ? '分/秒' : `@ <input type="number" step="0.5" value="${ex.kg}" class="inp" style="width:60px;padding:4px;" data-a="k" />kg`}
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <span data-a="rpe-l"></span>
+                <input type="range" min="6" max="10" step="0.5" value="${ex.rpe}" style="width:68px;" data-a="rpe" />
+              </div>
+            </div>
+            <div style="padding-left:29px;font-size:12px;font-weight:600;" data-a="jd"></div>
+          `;
+          const refresh = () => {
+            const v = exVol(ex);
+            d.querySelector('[data-a="v"]').textContent = v > 0 ? `${v}kg` : '';
+            d.querySelector('[data-a="rpe-l"]').textContent = `RPE${ex.rpe}`;
+            const jd = judgeEx(ex, state.pain);
+            const jEl = d.querySelector('[data-a="jd"]');
+            jEl.className = jd.cls;
+            jEl.textContent = jd.txt;
+          };
+          const onNum = (key, fallback) => (e) => {
+            ex[key] = +e.target.value || fallback;
+            e.target.value = ex[key];
+            save(); refresh(); renderRest();
+          };
+          refresh();
+          d.querySelector('[data-a="done"]').onclick = () => { ex.done = !ex.done; save(); render(); };
+          d.querySelector('[data-a="del"]').onclick = () => { state.wByDay[state.day] = list.filter((x) => x.id !== ex.id); save(); render(); };
+          d.querySelector('[data-a="s"]').onchange = onNum('sets', 1);
+          d.querySelector('[data-a="r"]').onchange = onNum('reps', 1);
+          const kEl = d.querySelector('[data-a="k"]');
+          if (kEl) kEl.onchange = onNum('kg', 0);
+          d.querySelector('[data-a="rpe"]').oninput = (e) => { ex.rpe = +e.target.value; save(); refresh(); renderRest(); };
+          exBox.appendChild(d);
+        });
+      }
+
+      function renderRest() {
         const cfg = DAYS[state.day] || DAYS.day1;
         const tK = cfg.kcal - (state.cut ? 125 : 0);
         const tC = cfg.c - (state.cut ? 31 : 0);
@@ -549,8 +653,9 @@
         if (cfg.bench) {
           document.getElementById('b-stage').value = state.bStage;
           document.getElementById('b-rpe1').value = String(state.bRpe1);
-          const bw = state.bStage === 's4_1' ? 102.5 : state.bStage === 's3_3' ? 97.5 : 95;
-          const br = state.bStage === 's4_1' ? 5 : 6;
+          const bst = BENCH_STAGE[state.bStage] || BENCH_STAGE.s3_1;
+          const bw = bst.kg;
+          const br = bst.reps;
           const r1 = +state.bRpe1;
           document.getElementById('b-cmd').textContent =
             r1 <= 7 ? `↑ 第2组加至 ${bw + 2.5}kg×${br}！` : r1 >= 9 ? `↓ 第2组减至 ${bw - 2.5}kg×${br}` : `→ 第2组保持 ${bw}kg×${br}`;
@@ -558,50 +663,16 @@
 
         // Exercises & Volume
         document.getElementById('w-day-title').textContent = cfg.title;
-        let totV = 0;
-        const exBox = document.getElementById('ex-container');
-        exBox.innerHTML = '';
-        list.forEach((ex) => {
-          const v = ex.card ? 0 : Math.round((+ex.sets || 0) * (+ex.reps || 0) * (+ex.kg || 0));
-          totV += v;
-          const jd = judgeEx(ex, state.pain);
-          const d = document.createElement('div');
-          d.className = 'ex-item';
-          d.innerHTML = `
-            <div class="row">
-              <div style="display:flex;gap:8px;align-items:center;">
-                <button type="button" class="chk ${ex.done ? 'done' : ''}" data-a="done">${ex.done ? '✓' : ''}</button>
-                <strong style="${ex.done ? 'text-decoration:line-through;opacity:0.55;' : ''}">${ex.name}</strong>
-              </div>
-              <div style="display:flex;align-items:center;gap:6px;font-size:12px;">
-                ${!ex.card && ex.kg > 0 ? `<span class="sub">${v}kg</span>` : ''}
-                <button type="button" class="btn" style="padding:1px 6px;" data-a="del">×</button>
-              </div>
-            </div>
-            <div class="row" style="padding-left:29px;font-size:12px;">
-              <div style="display:flex;align-items:center;gap:4px;">
-                <input type="number" value="${ex.sets}" class="inp" style="width:46px;padding:4px;" data-a="s" />×
-                <input type="number" value="${ex.reps}" class="inp" style="width:50px;padding:4px;" data-a="r" />
-                ${ex.card ? '分/秒' : `@ <input type="number" step="0.5" value="${ex.kg}" class="inp" style="width:60px;padding:4px;" data-a="k" />kg`}
-              </div>
-              <div style="display:flex;align-items:center;gap:4px;">
-                <span>RPE${ex.rpe}</span>
-                <input type="range" min="6" max="10" step="0.5" value="${ex.rpe}" style="width:68px;" data-a="rpe" />
-              </div>
-            </div>
-            <div style="padding-left:29px;font-size:12px;font-weight:600;" class="${jd.cls}">${jd.txt}</div>
-          `;
-          d.querySelector('[data-a="done"]').onclick = () => { ex.done = !ex.done; save(); render(); };
-          d.querySelector('[data-a="del"]').onclick = () => { state.wByDay[state.day] = list.filter((x) => x.id !== ex.id); save(); render(); };
-          d.querySelector('[data-a="s"]').onchange = (e) => { ex.sets = +e.target.value || 1; save(); render(); };
-          d.querySelector('[data-a="r"]').onchange = (e) => { ex.reps = +e.target.value || 1; save(); render(); };
-          const kEl = d.querySelector('[data-a="k"]');
-          if (kEl) kEl.onchange = (e) => { ex.kg = +e.target.value || 0; save(); render(); };
-          d.querySelector('[data-a="rpe"]').oninput = (e) => { ex.rpe = +e.target.value; save(); render(); };
-          exBox.appendChild(d);
-        });
+        const totV = list.reduce((s, ex) => s + exVol(ex), 0);
         document.getElementById('tot-vol').textContent = totV;
-        document.getElementById('hist-box').innerHTML = state.hist.slice(0, 5).map((h) => `<div class="row" style="background:var(--content);padding:6px 10px;border-radius:8px;"><span>${h.d} · ${h.t}</span><strong>容量 ${h.v}kg (RPE ${h.r})</strong></div>`).join('');
+        const hBox = document.getElementById('hist-box');
+        hBox.innerHTML = state.hist.slice(0, 5).map((h, i) => `<div class="row" style="background:var(--content);padding:6px 10px;border-radius:8px;"><span>${h.d} · ${h.t}</span><span style="display:flex;align-items:center;gap:6px;"><strong>容量 ${h.v}kg (RPE ${h.r})</strong><button type="button" class="btn" style="padding:1px 6px;" data-hi="${i}">×</button></span></div>`).join('');
+        hBox.querySelectorAll('[data-hi]').forEach((b) => {
+          b.onclick = () => {
+            const h = state.hist[+b.dataset.hi];
+            if (h && confirm(`删除 ${h.d} · ${h.t} 的归档记录？`)) { state.hist.splice(+b.dataset.hi, 1); save(); renderRest(); }
+          };
+        });
 
         // Meals
         syncLibSelect();
@@ -808,7 +879,13 @@
       document.getElementById('w-save').onclick = () => { state.weight = +document.getElementById('w-inp').value || 80; save(); render(); document.getElementById('w-drawer').classList.add('hidden'); };
       document.getElementById('cut-chk').onchange = (e) => { state.cut = e.target.checked; save(); render(); };
       document.getElementById('hip-rng').oninput = (e) => { state.pain = +e.target.value; save(); render(); };
-      document.getElementById('b-stage').onchange = (e) => { state.bStage = e.target.value; save(); render(); };
+      document.getElementById('b-stage').onchange = (e) => {
+        state.bStage = e.target.value;
+        const st = BENCH_STAGE[state.bStage];
+        const b = (state.wByDay.day1 || []).find((x) => x.id === BENCH_ID);
+        if (st && b) { b.sets = st.sets; b.reps = st.reps; b.minR = st.reps; b.maxR = st.reps; b.kg = st.kg; }
+        save(); render();
+      };
       document.getElementById('b-rpe1').onchange = (e) => { state.bRpe1 = e.target.value; save(); render(); };
       document.getElementById('crea-chk').onchange = (e) => { state.crea = e.target.checked; save(); render(); };
 
@@ -821,9 +898,11 @@
         catch (e) { document.getElementById('bak-msg').textContent = '格式错误'; }
       };
       document.getElementById('rst-btn').onclick = () => {
-        state.wByDay[state.day] = JSON.parse(JSON.stringify(DAYS[state.day].ex));
+        resetDone(state.day);
         state.meals = defMeals(); state.crea = true; save(); render();
       };
+
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && rollDay()) render(); });
 
       document.getElementById('save-vol-btn').onclick = () => {
         const cfg = DAYS[state.day];
@@ -831,10 +910,13 @@
         let v = 0, rs = 0, rc = 0;
         list.forEach((x) => { if (!x.card && x.kg > 0) { const xv = Math.round(x.sets * x.reps * x.kg); v += xv; x.lastV = xv; rs += +x.rpe || 8; rc++; } });
         const dt = new Date();
-        state.hist.unshift({ d: `${dt.getMonth() + 1}/${dt.getDate()}`, t: cfg.short, v, r: rc ? Math.round((rs / rc) * 10) / 10 : 7.5 });
+        const ds = todayStr();
+        const rec = { d: `${dt.getMonth() + 1}/${dt.getDate()}`, ds, k: state.day, t: cfg.short, v, r: rc ? Math.round((rs / rc) * 10) / 10 : 7.5 };
+        const hi = state.hist.findIndex((h) => h.ds === ds && h.k === state.day);
+        if (hi >= 0) state.hist[hi] = rec; else state.hist.unshift(rec);
         save();
         const tst = document.getElementById('vol-toast');
-        tst.textContent = `✓ 已归档 ${v}kg 容量！`; tst.classList.remove('hidden');
+        tst.textContent = hi >= 0 ? `✓ 已更新今日归档：${v}kg` : `✓ 已归档 ${v}kg 容量！`; tst.classList.remove('hidden');
         setTimeout(() => tst.classList.add('hidden'), 2500);
         render();
       };
