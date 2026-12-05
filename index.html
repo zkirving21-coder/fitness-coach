@@ -135,7 +135,7 @@
     <header style="display:flex;flex-direction:column;gap:9px;">
       <div class="row">
         <div>
-          <h1>13% 薄肌私教 & AI营养师 <span id="app-ver" class="badge pri-txt" style="font-size:11px;vertical-align:middle;">v2.3</span></h1>
+          <h1>13% 薄肌私教 & AI营养师 <span id="app-ver" class="badge pri-txt" style="font-size:11px;vertical-align:middle;">v2.4</span></h1>
           <div class="sub">生重肉/土豆 · 熟重米饭 · 容量&RPE自动配重</div>
         </div>
         <div style="display:flex;gap:5px;">
@@ -438,7 +438,7 @@
             { id: '1-3', name: '双杠臂屈伸(按自重计)', sets: 3, reps: 12, kg: 80, minR: 10, maxR: 12, step: 2.5, rpe: 8, lastV: 2880, done: false },
             { id: '1-4', name: '过顶绳索臂屈伸【重点三头】', sets: 4, reps: 13, kg: 25, minR: 12, maxR: 15, step: 2, rpe: 8, lastV: 1200, done: false },
             { id: '1-5', name: '绳索下压【重点三头】', sets: 3, reps: 14, kg: 27.5, minR: 12, maxR: 15, step: 2, rpe: 8, lastV: 1100, done: false },
-            { id: '1-6', name: '练后无坡度有氧(20分钟)', sets: 1, reps: 20, kg: 0, rpe: 7, card: true, done: false }
+            { id: '1-6', name: '练后无坡度有氧(20分钟)', sets: 1, reps: 20, kg: 0, card: true, kind: 'cardio', min: 20, hrLo: 140, hrHi: 145, done: false }
           ]
         },
         day2: {
@@ -449,14 +449,14 @@
             { id: '2-3', name: '宽距对握下拉', sets: 3, reps: 11, kg: 85, minR: 10, maxR: 12, step: 2.5, rpe: 8, lastV: 2700, done: false },
             { id: '2-4', name: '面拉', sets: 3, reps: 15, kg: 17.5, minR: 15, maxR: 18, step: 1.5, rpe: 7.5, lastV: 787, done: false },
             { id: '2-5', name: '锤式弯举(双臂总重)', sets: 4, reps: 11, kg: 32, minR: 10, maxR: 12, step: 2, rpe: 8, lastV: 1344, done: false },
-            { id: '2-6', name: '练后无坡度有氧(20分钟)', sets: 1, reps: 20, kg: 0, rpe: 7, card: true, done: false }
+            { id: '2-6', name: '练后无坡度有氧(20分钟)', sets: 1, reps: 20, kg: 0, card: true, kind: 'cardio', min: 20, hrLo: 140, hrHi: 145, done: false }
           ]
         },
         day3: {
           short: 'Day 3 腿+侧平举', title: 'Day 3 腿(恢复版)+重点侧平举', tier: '力量日', kcal: 2500, p: 175, f: 67, c: 300, bench: false,
           ex: [
-            { id: '3-0a', name: '靠墙站立外展(每侧5×30秒)', sets: 5, reps: 30, kg: 0, rpe: 7, card: true, done: false },
-            { id: '3-0b', name: '侧卧抬腿(先左后右3×12)', sets: 3, reps: 12, kg: 0, rpe: 7, card: true, done: false },
+            { id: '3-0a', name: '靠墙站立外展(每侧5×30秒)', sets: 5, reps: 30, kg: 0, card: true, kind: 'rehab', unit: '秒', done: false },
+            { id: '3-0b', name: '侧卧抬腿(先左后右3×12)', sets: 3, reps: 12, kg: 0, card: true, kind: 'rehab', unit: '次', done: false },
             { id: '3-1', name: '哑铃侧平举【单只kg·满15次+2kg】', sets: 4, reps: 14, kg: 12, minR: 12, maxR: 15, step: 2, rpe: 8, lastV: 624, done: false },
             { id: '3-2', name: '绳索侧平举【先左后右】', sets: 4, reps: 13, kg: 7.5, minR: 12, maxR: 15, step: 1.25, rpe: 8, lastV: 360, done: false },
             { id: '3-3', name: '腿屈伸', sets: 3, reps: 13, kg: 55, minR: 12, maxR: 15, step: 2.5, rpe: 8, lastV: 2025, done: false },
@@ -468,11 +468,11 @@
         },
         day4: {
           short: 'Day 4 有氧', title: 'Day 4 有氧(40分钟 HR140-145)', tier: '有氧日', kcal: 2400, p: 175, f: 72, c: 265, bench: false,
-          ex: [{ id: '4-1', name: '椭圆机/卧式自行车(禁爬坡)', sets: 1, reps: 40, kg: 0, rpe: 7.5, card: true, done: false }]
+          ex: [{ id: '4-1', name: '椭圆机/卧式自行车(禁爬坡)', sets: 1, reps: 40, kg: 0, card: true, kind: 'cardio', min: 40, hrLo: 140, hrHi: 145, done: false }]
         },
         day5: {
           short: 'Day 5 休息', title: 'Day 5 完全休息日', tier: '休息日', kcal: 2350, p: 175, f: 78, c: 240, bench: false,
-          ex: [{ id: '5-1', name: '完全休息 + 晨起称重', sets: 1, reps: 1, kg: 0, rpe: 5, card: true, done: true }]
+          ex: [{ id: '5-1', name: '完全休息 + 晨起称重', sets: 1, reps: 1, kg: 0, card: true, kind: 'rest', done: true }]
         }
       };
 
@@ -524,7 +524,18 @@
       };
 
       function judgeEx(ex, pain) {
-        if (ex.card || ex.kg <= 0) return { cls: 'sub', txt: '按时率与姿态控制完成' };
+        if (ex.card) {
+          if (ex.kind === 'cardio') {
+            const hr = num(ex.hr), lo = num(ex.hrLo) || 140, hi = num(ex.hrHi) || 145;
+            if (!hr) return { cls: 'sub', txt: `练完填平均心率，目标 ${lo}–${hi} bpm` };
+            if (hr > hi) return { cls: 'warn', txt: `↓ 心率偏高(${hr})：下次降阻力/速度，回到 ${lo}–${hi}` };
+            if (hr < lo) return { cls: 'pri-txt', txt: `↑ 心率偏低(${hr})：下次加一点阻力/速度` };
+            return { cls: 'ok', txt: `✓ 心率区间达标(${hr} bpm)` };
+          }
+          if (ex.kind === 'rehab') return pain > 3 ? { cls: 'warn', txt: '左髋疼痛>3：轻做或暂停，疼痛持续就去骨科' } : { cls: 'sub', txt: '康复动作：先左后右，疼痛 ≤3 即可' };
+          return { cls: 'sub', txt: '完全休息，记得晨起空腹称重' };
+        }
+        if (ex.kg <= 0) return { cls: 'sub', txt: '按时率与姿态控制完成' };
         if (ex.id === BENCH_ID) {
           if (ex.rpe <= 7) return { cls: 'ok', txt: `↑ 偏轻松(RPE${ex.rpe})：下次 +2.5kg → ${ex.kg + 2.5}kg` };
           if (ex.rpe >= 9) return { cls: 'warn', txt: `↓ RPE${ex.rpe} 偏高：下次 ${ex.kg - 2.5}kg，保持 RPE8` };
@@ -571,6 +582,15 @@
         out.pain = num(out.pain);
         Object.values(out.wByDay).forEach((arr) => arr.forEach((x) => {
           if (typeof x.name === 'string') x.name = x.name.replace('(按自重80kg计)', '(按自重计)').replace('(自重80kg计)', '(按自重计)');
+          if (x.card) {
+            if (!['cardio', 'rehab', 'rest'].includes(x.kind)) {
+              const d0 = (DAYS[Object.keys(DAYS).find((k) => DAYS[k].ex.some((y) => y.id === x.id))] || { ex: [] }).ex.find((y) => y.id === x.id);
+              x.kind = d0 ? d0.kind : /有氧|椭圆|单车|自行车|跑/.test(x.name || '') ? 'cardio' : 'rehab';
+            }
+            if (x.kind === 'cardio') { x.min = num(x.min) || num(x.reps) || 20; x.hrLo = num(x.hrLo) || 140; x.hrHi = num(x.hrHi) || 145; }
+            if (x.kind === 'rehab' && !x.unit) x.unit = x.id === '3-0a' ? '秒' : '次';
+            delete x.rpe;
+          }
           if (x.sl != null) {
             if (Array.isArray(x.sl) && !x.card) { x.sl = x.sl.filter((y) => y && typeof y === 'object').map((y) => (y.w ? { kg: num(y.kg), reps: num(y.reps), w: true } : { kg: num(y.kg), reps: num(y.reps), rpe: num(y.rpe) || num(x.rpe) || 8 })); syncFromSets(x); }
             else delete x.sl;
@@ -591,6 +611,7 @@
         (state.wByDay[k] || []).forEach((x) => {
           const d0 = defs.find((y) => y.id === x.id);
           x.done = d0 ? !!d0.done : false;
+          if (x.kind === 'cardio') delete x.hr;
         });
       }
 
@@ -698,18 +719,39 @@
                 <button type="button" class="btn" style="padding:1px 6px;" data-a="del">×</button>
               </div>
             </div>
+            ${ex.kind === 'cardio' ? `
+            <div class="row" style="padding-left:29px;font-size:12px;">
+              <div style="display:flex;align-items:center;gap:4px;">
+                <input type="number" inputmode="numeric" value="${num(ex.min)}" class="inp" style="width:54px;padding:6px 4px;text-align:center;" data-a="min" />分钟
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <span class="sub">平均心率</span>
+                <input type="number" inputmode="numeric" value="${num(ex.hr) || ''}" placeholder="—" class="inp" style="width:62px;padding:6px 4px;text-align:center;" data-a="hr" />bpm
+              </div>
+            </div>
+            <div class="sub" style="padding-left:29px;font-size:12px;display:flex;align-items:center;gap:4px;">
+              目标
+              <input type="number" inputmode="numeric" value="${num(ex.hrLo)}" class="inp" style="width:50px;padding:4px;text-align:center;" data-a="lo" />–
+              <input type="number" inputmode="numeric" value="${num(ex.hrHi)}" class="inp" style="width:50px;padding:4px;text-align:center;" data-a="hi" />bpm
+            </div>` : ex.kind === 'rehab' ? `
+            <div class="row" style="padding-left:29px;font-size:12px;">
+              <div style="display:flex;align-items:center;gap:4px;">
+                <input type="number" inputmode="numeric" value="${ex.sets}" class="inp" style="width:46px;padding:6px 4px;text-align:center;" data-a="s" />组 ×
+                <input type="number" inputmode="numeric" value="${ex.reps}" class="inp" style="width:50px;padding:6px 4px;text-align:center;" data-a="r" />${esc(ex.unit || '次')}
+              </div>
+            </div>` : ex.card ? '' : `
             <div class="row" style="padding-left:29px;font-size:12px;">
               <div style="display:flex;align-items:center;gap:4px;">
                 ${per ? `<span class="sub">逐组记录 · 工作组 ${ex.sets} 组</span>` : `
                 <input type="number" value="${ex.sets}" class="inp" style="width:46px;padding:4px;" data-a="s" />×
                 <input type="number" value="${ex.reps}" class="inp" style="width:50px;padding:4px;" data-a="r" />
-                ${ex.card ? '分/秒' : `@ <input type="number" step="0.5" value="${ex.kg}" class="inp" style="width:60px;padding:4px;" data-a="k" />kg`}`}
-                ${ex.card ? '' : `<button type="button" class="chip" data-a="mode">${per ? '改回统一' : '逐组'}</button>`}
+                @ <input type="number" step="0.5" value="${ex.kg}" class="inp" style="width:60px;padding:4px;" data-a="k" />kg`}
+                <button type="button" class="chip" data-a="mode">${per ? '改回统一' : '逐组'}</button>
               </div>
               <div style="display:flex;align-items:center;gap:4px;">
                 ${per ? '<span class="sub" data-a="rpe-l"></span>' : `<span class="sub">RPE</span>${rpeSel(ex.rpe, 'data-a="rpe"')}`}
               </div>
-            </div>
+            </div>`}
             ${per ? `<div style="display:flex;flex-direction:column;gap:5px;font-size:12px;">
               <div class="set-grid set-hd"><span>组</span><span>重量kg</span><span>次数</span><span>RPE</span><span>热身</span><span></span></div>
               ${ex.sl.map((x, i) => `<div class="set-grid" data-i="${i}" style="${x.w ? 'opacity:0.6;' : ''}">
@@ -754,6 +796,28 @@
           if (rEl) rEl.onchange = onNum('reps', 1);
           const kEl = d.querySelector('[data-a="k"]');
           if (kEl) kEl.onchange = onNum('kg', 0);
+          const minEl = d.querySelector('[data-a="min"]');
+          if (minEl) minEl.onchange = onNum('min', 1);
+          const hrEl = d.querySelector('[data-a="hr"]');
+          if (hrEl) hrEl.onchange = (e) => {
+            const v = Math.round(num(e.target.value));
+            if (v >= 60 && v <= 220) ex.hr = v; else delete ex.hr;
+            e.target.value = ex.hr || '';
+            save(); refresh(); renderRest();
+          };
+          ['lo', 'hi'].forEach((k) => {
+            const el = d.querySelector(`[data-a="${k}"]`);
+            if (!el) return;
+            el.onchange = (e) => {
+              const key = k === 'lo' ? 'hrLo' : 'hrHi';
+              const v = Math.round(num(e.target.value));
+              if (v >= 60 && v <= 220) ex[key] = v;
+              if (ex.hrLo > ex.hrHi) { const t = ex.hrLo; ex.hrLo = ex.hrHi; ex.hrHi = t; }
+              d.querySelector('[data-a="lo"]').value = ex.hrLo;
+              d.querySelector('[data-a="hi"]').value = ex.hrHi;
+              save(); refresh(); renderRest();
+            };
+          });
           const mEl = d.querySelector('[data-a="mode"]');
           if (mEl) mEl.onclick = () => {
             if (per) {
@@ -837,7 +901,7 @@
         const totV = list.reduce((s, ex) => s + exVol(ex), 0);
         document.getElementById('tot-vol').textContent = totV;
         const hBox = document.getElementById('hist-box');
-        hBox.innerHTML = state.hist.slice(0, 5).map((h, i) => `<div class="row" style="background:var(--content);padding:6px 10px;border-radius:8px;"><span>${esc(h.d)} · ${esc(h.t)}</span><span style="display:flex;align-items:center;gap:6px;"><strong>容量 ${num(h.v)}kg (RPE ${num(h.r)})</strong><button type="button" class="btn" style="padding:1px 6px;" data-hi="${i}">×</button></span></div>`).join('');
+        hBox.innerHTML = state.hist.slice(0, 5).map((h, i) => `<div class="row" style="background:var(--content);padding:6px 10px;border-radius:8px;"><span>${esc(h.d)} · ${esc(h.t)}</span><span style="display:flex;align-items:center;gap:6px;"><strong>${[num(h.v) > 0 ? `容量 ${num(h.v)}kg${num(h.r) ? ` (RPE ${num(h.r)})` : ''}` : '', num(h.hr) ? `${num(h.cmin)}分钟 · 心率 ${num(h.hr)}` : ''].filter(Boolean).join(' · ') || '—'}</strong><button type="button" class="btn" style="padding:1px 6px;" data-hi="${i}">×</button></span></div>`).join('');
         hBox.querySelectorAll('[data-hi]').forEach((b) => {
           b.onclick = () => {
             const h = state.hist[+b.dataset.hi];
@@ -1144,12 +1208,16 @@
         list.forEach((x) => { const xv = exVol(x); if (xv > 0) { v += xv; x.lastV = xv; rs += +x.rpe || 8; rc++; } });
         const dt = new Date();
         const ds = todayStr();
-        const rec = { d: `${dt.getMonth() + 1}/${dt.getDate()}`, ds, k: state.day, t: cfg.short, v, r: rc ? Math.round((rs / rc) * 10) / 10 : 7.5 };
+        const cs = list.filter((x) => x.kind === 'cardio' && num(x.hr) > 0);
+        const cm = cs.reduce((t, x) => t + num(x.min), 0);
+        const rec = { d: `${dt.getMonth() + 1}/${dt.getDate()}`, ds, k: state.day, t: cfg.short, v, r: rc ? Math.round((rs / rc) * 10) / 10 : null };
+        if (cs.length) { rec.cmin = cm; rec.hr = Math.round(cs.reduce((t, x) => t + num(x.hr) * num(x.min), 0) / (cm || 1)); }
         const hi = state.hist.findIndex((h) => h.ds === ds && h.k === state.day);
         if (hi >= 0) state.hist[hi] = rec; else state.hist.unshift(rec);
         save();
         const tst = document.getElementById('vol-toast');
-        tst.textContent = hi >= 0 ? `✓ 已更新今日归档：${v}kg` : `✓ 已归档 ${v}kg 容量！`; tst.classList.remove('hidden');
+        const what = [v > 0 ? `${v}kg 容量` : '', rec.hr ? `有氧 ${rec.cmin}分钟·心率${rec.hr}` : ''].filter(Boolean).join('，') || '今日记录';
+        tst.textContent = hi >= 0 ? `✓ 已更新今日归档：${what}` : `✓ 已归档 ${what}！`; tst.classList.remove('hidden');
         setTimeout(() => tst.classList.add('hidden'), 2500);
         render();
       };
@@ -1202,7 +1270,7 @@
         }
         out.textContent = '私教思考中…';
         const cfg = DAYS[state.day];
-        const ctx = `你是用户的私人健身教练+营养师。用户178cm, ${state.weight}kg, 目标13%体脂薄肌，补肩中束与三头，左髋恢复期(疼痛${state.pain}/10)。肉/土豆按生重，米饭按熟重。今日${cfg.title}，动作数据(sl为逐组记录，w:true为热身组不计容量):${JSON.stringify(state.wByDay[state.day])}，已吃饮食:${JSON.stringify(state.meals.filter((m) => m.eaten))}。请精炼给出可执行克数或配重建议。问题:${q}`;
+        const ctx = `你是用户的私人健身教练+营养师。用户178cm, ${state.weight}kg, 目标13%体脂薄肌，补肩中束与三头，左髋恢复期(疼痛${state.pain}/10)。肉/土豆按生重，米饭按熟重。今日${cfg.title}，动作数据(sl为逐组记录，w:true为热身组不计容量；kind=cardio为有氧，min为分钟，hr为平均心率，目标hrLo–hrHi):${JSON.stringify(state.wByDay[state.day])}，已吃饮食:${JSON.stringify(state.meals.filter((m) => m.eaten))}。请精炼给出可执行克数或配重建议。问题:${q}`;
         try {
           out.textContent = await gemini(key, { contents: [{ parts: [{ text: ctx }] }] });
         } catch (err) {
