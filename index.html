@@ -128,7 +128,7 @@
     <header style="display:flex;flex-direction:column;gap:9px;">
       <div class="row">
         <div>
-          <h1>13% 薄肌私教 & AI营养师 <span id="app-ver" class="badge pri-txt" style="font-size:11px;vertical-align:middle;">v2.1</span></h1>
+          <h1>13% 薄肌私教 & AI营养师 <span id="app-ver" class="badge pri-txt" style="font-size:11px;vertical-align:middle;">v2.2</span></h1>
           <div class="sub">生重肉/土豆 · 熟重米饭 · 容量&RPE自动配重</div>
         </div>
         <div style="display:flex;gap:5px;">
@@ -421,7 +421,7 @@
         day1: {
           short: 'Day 1 推', title: 'Day 1 推 (胸+三头+20m有氧)', tier: '力量日', kcal: 2500, p: 175, f: 67, c: 300, bench: true,
           ex: [
-            { id: '1-1', name: '杠铃卧推(工作组)', sets: 2, reps: 6, kg: 95, minR: 6, maxR: 6, step: 2.5, rpe: 8, lastV: 1140, done: false },
+            { id: '1-1', name: '杠铃卧推', sets: 2, reps: 6, kg: 95, minR: 6, maxR: 6, step: 2.5, rpe: 8, lastV: 1140, done: false, sl: [{ kg: 65, reps: 15, w: true }, { kg: 95, reps: 6 }, { kg: 95, reps: 6 }] },
             { id: '1-2', name: '哑铃上斜卧推(双哑铃总重)', sets: 3, reps: 12, kg: 65, minR: 10, maxR: 12, step: 2.5, rpe: 8, lastV: 2340, done: false },
             { id: '1-3', name: '双杠臂屈伸(按自重计)', sets: 3, reps: 12, kg: 80, minR: 10, maxR: 12, step: 2.5, rpe: 8, lastV: 2880, done: false },
             { id: '1-4', name: '过顶绳索臂屈伸【重点三头】', sets: 4, reps: 13, kg: 25, minR: 12, maxR: 15, step: 2, rpe: 8, lastV: 1200, done: false },
@@ -465,7 +465,25 @@
       };
 
       const kc = (p, c, f) => Math.round((+p || 0) * 4 + (+c || 0) * 4 + (+f || 0) * 9);
-      const exVol = (ex) => (ex.card ? 0 : Math.round((+ex.sets || 0) * (+ex.reps || 0) * (+ex.kg || 0)));
+      // 逐组记录：ex.sl = [{ kg, reps, w }]，w = 热身组（不计入容量）
+      const workSets = (ex) => (Array.isArray(ex.sl) ? ex.sl.filter((x) => !x.w) : null);
+      const exVol = (ex) => {
+        if (ex.card) return 0;
+        const ws = workSets(ex);
+        if (ws) return Math.round(ws.reduce((t, x) => t + num(x.kg) * num(x.reps), 0));
+        return Math.round(num(ex.sets) * num(ex.reps) * num(ex.kg));
+      };
+      // 逐组模式下同步出 组数 / 最重一组的重量 / 该重量下最少的次数，供加减重建议使用
+      function syncFromSets(ex) {
+        const ws = workSets(ex);
+        if (!ws) return;
+        ex.sets = ws.length;
+        if (!ws.length) return;
+        const topKg = Math.max(...ws.map((x) => num(x.kg)));
+        ex.kg = topKg;
+        ex.reps = Math.min(...ws.filter((x) => num(x.kg) === topKg).map((x) => num(x.reps)));
+      }
+      const benchSets = (st) => [{ kg: 65, reps: 15, w: true }].concat(Array.from({ length: st.sets }, () => ({ kg: st.kg, reps: st.reps })));
       const pad2 = (n) => String(n).padStart(2, '0');
       const dateStr = (t) => `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`;
       const todayStr = () => dateStr(new Date());
@@ -532,6 +550,10 @@
         out.pain = num(out.pain);
         Object.values(out.wByDay).forEach((arr) => arr.forEach((x) => {
           if (typeof x.name === 'string') x.name = x.name.replace('(按自重80kg计)', '(按自重计)').replace('(自重80kg计)', '(按自重计)');
+          if (x.sl != null) {
+            if (Array.isArray(x.sl) && !x.card) { x.sl = x.sl.filter((y) => y && typeof y === 'object').map((y) => ({ kg: num(y.kg), reps: num(y.reps), ...(y.w ? { w: true } : {}) })); syncFromSets(x); }
+            else delete x.sl;
+          }
         }));
         return out;
       }
@@ -640,6 +662,8 @@
         const exBox = document.getElementById('ex-container');
         exBox.innerHTML = '';
         list.forEach((ex) => {
+          const per = !ex.card && Array.isArray(ex.sl);
+          let n = 0;
           const d = document.createElement('div');
           d.className = 'ex-item';
           d.innerHTML = `
@@ -655,15 +679,27 @@
             </div>
             <div class="row" style="padding-left:29px;font-size:12px;">
               <div style="display:flex;align-items:center;gap:4px;">
+                ${per ? `<span class="sub">逐组记录 · 工作组 ${ex.sets} 组</span>` : `
                 <input type="number" value="${ex.sets}" class="inp" style="width:46px;padding:4px;" data-a="s" />×
                 <input type="number" value="${ex.reps}" class="inp" style="width:50px;padding:4px;" data-a="r" />
-                ${ex.card ? '分/秒' : `@ <input type="number" step="0.5" value="${ex.kg}" class="inp" style="width:60px;padding:4px;" data-a="k" />kg`}
+                ${ex.card ? '分/秒' : `@ <input type="number" step="0.5" value="${ex.kg}" class="inp" style="width:60px;padding:4px;" data-a="k" />kg`}`}
+                ${ex.card ? '' : `<button type="button" class="chip" data-a="mode">${per ? '改回统一' : '逐组'}</button>`}
               </div>
               <div style="display:flex;align-items:center;gap:4px;">
                 <span data-a="rpe-l"></span>
                 <input type="range" min="6" max="10" step="0.5" value="${ex.rpe}" style="width:68px;" data-a="rpe" />
               </div>
             </div>
+            ${per ? `<div style="padding-left:29px;display:flex;flex-direction:column;gap:4px;font-size:12px;">
+              ${ex.sl.map((x, i) => `<div style="display:flex;align-items:center;gap:4px;" data-i="${i}">
+                <span class="sub" style="width:40px;flex-shrink:0;">${x.w ? '热身' : `第${++n}组`}</span>
+                <input type="number" step="0.5" value="${num(x.kg)}" class="inp" style="width:60px;padding:4px;${x.w ? 'opacity:0.6;' : ''}" data-f="kg" />kg ×
+                <input type="number" value="${num(x.reps)}" class="inp" style="width:50px;padding:4px;${x.w ? 'opacity:0.6;' : ''}" data-f="reps" />
+                <button type="button" class="chip" style="${x.w ? 'background:var(--primary);color:var(--primary-fg);' : ''}" data-f="w">热身</button>
+                <button type="button" class="btn" style="padding:1px 6px;" data-f="del">×</button>
+              </div>`).join('')}
+              <button type="button" class="chip" style="align-self:flex-start;" data-a="add-set">+ 加一组</button>
+            </div>` : ''}
             <div style="padding-left:29px;font-size:12px;font-weight:600;" data-a="jd"></div>
           `;
           const refresh = () => {
@@ -689,10 +725,45 @@
           refresh();
           d.querySelector('[data-a="done"]').onclick = () => { ex.done = !ex.done; save(); render(); };
           d.querySelector('[data-a="del"]').onclick = () => { state.wByDay[state.day] = list.filter((x) => x.id !== ex.id); save(); render(); };
-          d.querySelector('[data-a="s"]').onchange = onNum('sets', 1);
-          d.querySelector('[data-a="r"]').onchange = onNum('reps', 1);
+          const sEl = d.querySelector('[data-a="s"]');
+          if (sEl) sEl.onchange = onNum('sets', 1);
+          const rEl = d.querySelector('[data-a="r"]');
+          if (rEl) rEl.onchange = onNum('reps', 1);
           const kEl = d.querySelector('[data-a="k"]');
           if (kEl) kEl.onchange = onNum('kg', 0);
+          const mEl = d.querySelector('[data-a="mode"]');
+          if (mEl) mEl.onclick = () => {
+            if (per) {
+              const ws = workSets(ex);
+              const mixed = ws.some((x) => num(x.kg) !== ex.kg || num(x.reps) !== ex.reps);
+              if (mixed && !confirm(`改回统一后按 ${ex.sets}×${ex.reps}@${ex.kg}kg 记录，各组明细会丢失，确定？`)) return;
+              delete ex.sl;
+            } else {
+              ex.sl = Array.from({ length: Math.max(1, num(ex.sets)) }, () => ({ kg: num(ex.kg), reps: num(ex.reps) }));
+              syncFromSets(ex);
+            }
+            save(); render();
+          };
+          if (per) {
+            d.querySelectorAll('[data-i]').forEach((rowEl) => {
+              const x = ex.sl[+rowEl.dataset.i];
+              rowEl.querySelectorAll('input[data-f]').forEach((inp) => {
+                inp.onchange = () => {
+                  x[inp.dataset.f] = Math.max(0, num(inp.value));
+                  inp.value = x[inp.dataset.f];
+                  syncFromSets(ex); save(); refresh(); renderRest();
+                };
+              });
+              rowEl.querySelector('[data-f="w"]').onclick = () => { if (x.w) delete x.w; else x.w = true; syncFromSets(ex); save(); render(); };
+              rowEl.querySelector('[data-f="del"]').onclick = () => { ex.sl.splice(+rowEl.dataset.i, 1); syncFromSets(ex); save(); render(); };
+            });
+            d.querySelector('[data-a="add-set"]').onclick = () => {
+              const ws = workSets(ex);
+              const last = ws.length ? ws[ws.length - 1] : { kg: num(ex.kg), reps: num(ex.reps) };
+              ex.sl.push({ kg: num(last.kg), reps: num(last.reps) });
+              syncFromSets(ex); save(); render();
+            };
+          }
           d.querySelector('[data-a="rpe"]').oninput = (e) => { ex.rpe = +e.target.value; save(); refresh(); renderRest(); };
           exBox.appendChild(d);
         });
@@ -996,7 +1067,11 @@
         state.wLog.sort((a, b) => (a.ds < b.ds ? -1 : 1));
         if (state.wLog.length > 180) state.wLog = state.wLog.slice(-180);
         // 自重动作：没另外改过重量的，跟着体重更新
-        Object.values(state.wByDay).forEach((arr) => arr.forEach((x) => { if (BW_IDS.includes(x.id) && x.kg === old) x.kg = kg; }));
+        Object.values(state.wByDay).forEach((arr) => arr.forEach((x) => {
+          if (!BW_IDS.includes(x.id)) return;
+          if (Array.isArray(x.sl)) { x.sl.forEach((y) => { if (y.kg === old) y.kg = kg; }); syncFromSets(x); }
+          else if (x.kg === old) x.kg = kg;
+        }));
         save(); render();
       };
       document.getElementById('cut-chk').onchange = (e) => { state.cut = e.target.checked; save(); render(); };
@@ -1005,7 +1080,7 @@
         state.bStage = e.target.value;
         const st = BENCH_STAGE[state.bStage];
         const b = (state.wByDay.day1 || []).find((x) => x.id === BENCH_ID);
-        if (st && b) { b.sets = st.sets; b.reps = st.reps; b.minR = st.reps; b.maxR = st.reps; b.kg = st.kg; }
+        if (st && b) { b.sl = benchSets(st); b.minR = st.reps; b.maxR = st.reps; syncFromSets(b); }
         save(); render();
       };
       document.getElementById('b-rpe1').onchange = (e) => { state.bRpe1 = e.target.value; save(); render(); };
@@ -1030,7 +1105,7 @@
         const cfg = DAYS[state.day];
         const list = state.wByDay[state.day] || [];
         let v = 0, rs = 0, rc = 0;
-        list.forEach((x) => { if (!x.card && x.kg > 0) { const xv = Math.round(x.sets * x.reps * x.kg); v += xv; x.lastV = xv; rs += +x.rpe || 8; rc++; } });
+        list.forEach((x) => { const xv = exVol(x); if (xv > 0) { v += xv; x.lastV = xv; rs += +x.rpe || 8; rc++; } });
         const dt = new Date();
         const ds = todayStr();
         const rec = { d: `${dt.getMonth() + 1}/${dt.getDate()}`, ds, k: state.day, t: cfg.short, v, r: rc ? Math.round((rs / rc) * 10) / 10 : 7.5 };
@@ -1091,7 +1166,7 @@
         }
         out.textContent = '私教思考中…';
         const cfg = DAYS[state.day];
-        const ctx = `你是用户的私人健身教练+营养师。用户178cm, ${state.weight}kg, 目标13%体脂薄肌，补肩中束与三头，左髋恢复期(疼痛${state.pain}/10)。肉/土豆按生重，米饭按熟重。今日${cfg.title}，动作数据:${JSON.stringify(state.wByDay[state.day])}，已吃饮食:${JSON.stringify(state.meals.filter((m) => m.eaten))}。请精炼给出可执行克数或配重建议。问题:${q}`;
+        const ctx = `你是用户的私人健身教练+营养师。用户178cm, ${state.weight}kg, 目标13%体脂薄肌，补肩中束与三头，左髋恢复期(疼痛${state.pain}/10)。肉/土豆按生重，米饭按熟重。今日${cfg.title}，动作数据(sl为逐组记录，w:true为热身组不计容量):${JSON.stringify(state.wByDay[state.day])}，已吃饮食:${JSON.stringify(state.meals.filter((m) => m.eaten))}。请精炼给出可执行克数或配重建议。问题:${q}`;
         try {
           out.textContent = await gemini(key, { contents: [{ parts: [{ text: ctx }] }] });
         } catch (err) {
