@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="薄肌私教V2" />
@@ -120,6 +120,13 @@
     .nav-btn { border: none; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 550; padding: 6px 0; cursor: pointer; }
     .nav-btn.active { color: var(--primary); font-weight: 700; }
     .hidden { display: none !important; }
+    .chip.on { background: var(--primary); color: var(--primary-fg); font-weight: 650; }
+    .rpe-sel { width: 62px; padding: 6px 2px; font-size: 13px; text-align: center; text-align-last: center; }
+    .set-grid { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, 0.8fr) 62px 40px 30px; gap: 5px; align-items: center; }
+    .set-grid .inp { padding: 7px 4px; font-size: 14px; text-align: center; }
+    .set-grid .chip, .set-grid .btn { height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+    .set-hd { font-size: 11px; color: var(--muted); }
+    .set-hd > span { text-align: center; }
   </style>
 </head>
 <body>
@@ -128,7 +135,7 @@
     <header style="display:flex;flex-direction:column;gap:9px;">
       <div class="row">
         <div>
-          <h1>13% 薄肌私教 & AI营养师 <span id="app-ver" class="badge pri-txt" style="font-size:11px;vertical-align:middle;">v2.2</span></h1>
+          <h1>13% 薄肌私教 & AI营养师 <span id="app-ver" class="badge pri-txt" style="font-size:11px;vertical-align:middle;">v2.3</span></h1>
           <div class="sub">生重肉/土豆 · 熟重米饭 · 容量&RPE自动配重</div>
         </div>
         <div style="display:flex;gap:5px;">
@@ -232,10 +239,15 @@
         <div class="row" style="margin-top:8px;font-size:12.5px;">
           <label>首组RPE:
             <select id="b-rpe1" class="inp" style="width:auto;padding:2px 6px;">
+              <option value="6">RPE 6</option>
+              <option value="6.5">RPE 6.5</option>
               <option value="7">RPE 7</option>
               <option value="7.5">RPE 7.5</option>
               <option value="8" selected>RPE 8</option>
+              <option value="8.5">RPE 8.5</option>
               <option value="9">RPE 9</option>
+              <option value="9.5">RPE 9.5</option>
+              <option value="10">RPE 10</option>
             </select>
           </label>
           <strong id="b-cmd" class="ok"></strong>
@@ -421,7 +433,7 @@
         day1: {
           short: 'Day 1 推', title: 'Day 1 推 (胸+三头+20m有氧)', tier: '力量日', kcal: 2500, p: 175, f: 67, c: 300, bench: true,
           ex: [
-            { id: '1-1', name: '杠铃卧推', sets: 2, reps: 6, kg: 95, minR: 6, maxR: 6, step: 2.5, rpe: 8, lastV: 1140, done: false, sl: [{ kg: 65, reps: 15, w: true }, { kg: 95, reps: 6 }, { kg: 95, reps: 6 }] },
+            { id: '1-1', name: '杠铃卧推', sets: 2, reps: 6, kg: 95, minR: 6, maxR: 6, step: 2.5, rpe: 8, lastV: 1140, done: false, sl: [{ kg: 65, reps: 15, w: true }, { kg: 95, reps: 6, rpe: 8 }, { kg: 95, reps: 6, rpe: 8 }] },
             { id: '1-2', name: '哑铃上斜卧推(双哑铃总重)', sets: 3, reps: 12, kg: 65, minR: 10, maxR: 12, step: 2.5, rpe: 8, lastV: 2340, done: false },
             { id: '1-3', name: '双杠臂屈伸(按自重计)', sets: 3, reps: 12, kg: 80, minR: 10, maxR: 12, step: 2.5, rpe: 8, lastV: 2880, done: false },
             { id: '1-4', name: '过顶绳索臂屈伸【重点三头】', sets: 4, reps: 13, kg: 25, minR: 12, maxR: 15, step: 2, rpe: 8, lastV: 1200, done: false },
@@ -481,9 +493,18 @@
         if (!ws.length) return;
         const topKg = Math.max(...ws.map((x) => num(x.kg)));
         ex.kg = topKg;
-        ex.reps = Math.min(...ws.filter((x) => num(x.kg) === topKg).map((x) => num(x.reps)));
+        const top = ws.filter((x) => num(x.kg) === topKg);
+        ex.reps = Math.min(...top.map((x) => num(x.reps)));
+        const rs = top.map((x) => num(x.rpe)).filter((v) => v > 0);
+        if (rs.length) ex.rpe = Math.max(...rs);
       }
-      const benchSets = (st) => [{ kg: 65, reps: 15, w: true }].concat(Array.from({ length: st.sets }, () => ({ kg: st.kg, reps: st.reps })));
+      const RPE_OPTS = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
+      const rpeSel = (val, attr) => {
+        const opts = RPE_OPTS.includes(num(val)) || !num(val) ? RPE_OPTS : [num(val)].concat(RPE_OPTS).sort((a, b) => a - b);
+        return `<select class="inp rpe-sel" ${attr}>${opts.map((v) => `<option value="${v}"${num(val) === v ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
+      };
+      const benchEx = () => (state.wByDay.day1 || []).find((x) => x.id === BENCH_ID);
+      const benchSets = (st) => [{ kg: 65, reps: 15, w: true }].concat(Array.from({ length: st.sets }, () => ({ kg: st.kg, reps: st.reps, rpe: 8 })));
       const pad2 = (n) => String(n).padStart(2, '0');
       const dateStr = (t) => `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`;
       const todayStr = () => dateStr(new Date());
@@ -551,7 +572,7 @@
         Object.values(out.wByDay).forEach((arr) => arr.forEach((x) => {
           if (typeof x.name === 'string') x.name = x.name.replace('(按自重80kg计)', '(按自重计)').replace('(自重80kg计)', '(按自重计)');
           if (x.sl != null) {
-            if (Array.isArray(x.sl) && !x.card) { x.sl = x.sl.filter((y) => y && typeof y === 'object').map((y) => ({ kg: num(y.kg), reps: num(y.reps), ...(y.w ? { w: true } : {}) })); syncFromSets(x); }
+            if (Array.isArray(x.sl) && !x.card) { x.sl = x.sl.filter((y) => y && typeof y === 'object').map((y) => (y.w ? { kg: num(y.kg), reps: num(y.reps), w: true } : { kg: num(y.kg), reps: num(y.reps), rpe: num(y.rpe) || num(x.rpe) || 8 })); syncFromSets(x); }
             else delete x.sl;
           }
         }));
@@ -686,19 +707,20 @@
                 ${ex.card ? '' : `<button type="button" class="chip" data-a="mode">${per ? '改回统一' : '逐组'}</button>`}
               </div>
               <div style="display:flex;align-items:center;gap:4px;">
-                <span data-a="rpe-l"></span>
-                <input type="range" min="6" max="10" step="0.5" value="${ex.rpe}" style="width:68px;" data-a="rpe" />
+                ${per ? '<span class="sub" data-a="rpe-l"></span>' : `<span class="sub">RPE</span>${rpeSel(ex.rpe, 'data-a="rpe"')}`}
               </div>
             </div>
-            ${per ? `<div style="padding-left:29px;display:flex;flex-direction:column;gap:4px;font-size:12px;">
-              ${ex.sl.map((x, i) => `<div style="display:flex;align-items:center;gap:4px;" data-i="${i}">
-                <span class="sub" style="width:40px;flex-shrink:0;">${x.w ? '热身' : `第${++n}组`}</span>
-                <input type="number" step="0.5" value="${num(x.kg)}" class="inp" style="width:60px;padding:4px;${x.w ? 'opacity:0.6;' : ''}" data-f="kg" />kg ×
-                <input type="number" value="${num(x.reps)}" class="inp" style="width:50px;padding:4px;${x.w ? 'opacity:0.6;' : ''}" data-f="reps" />
-                <button type="button" class="chip" style="${x.w ? 'background:var(--primary);color:var(--primary-fg);' : ''}" data-f="w">热身</button>
-                <button type="button" class="btn" style="padding:1px 6px;" data-f="del">×</button>
+            ${per ? `<div style="display:flex;flex-direction:column;gap:5px;font-size:12px;">
+              <div class="set-grid set-hd"><span>组</span><span>重量kg</span><span>次数</span><span>RPE</span><span>热身</span><span></span></div>
+              ${ex.sl.map((x, i) => `<div class="set-grid" data-i="${i}" style="${x.w ? 'opacity:0.6;' : ''}">
+                <span class="sub" style="text-align:center;font-weight:650;">${x.w ? '热' : ++n}</span>
+                <input type="number" inputmode="decimal" step="0.5" value="${num(x.kg)}" class="inp" data-f="kg" />
+                <input type="number" inputmode="numeric" value="${num(x.reps)}" class="inp" data-f="reps" />
+                ${x.w ? '<span class="sub" style="text-align:center;">—</span>' : rpeSel(x.rpe, 'data-f="rpe"')}
+                <button type="button" class="chip${x.w ? ' on' : ''}" data-f="w">${x.w ? '✓' : '热'}</button>
+                <button type="button" class="btn" data-f="del">×</button>
               </div>`).join('')}
-              <button type="button" class="chip" style="align-self:flex-start;" data-a="add-set">+ 加一组</button>
+              <button type="button" class="chip" style="align-self:flex-start;padding:7px 12px;" data-a="add-set">+ 加一组</button>
             </div>` : ''}
             <div style="padding-left:29px;font-size:12px;font-weight:600;" data-a="jd"></div>
           `;
@@ -711,7 +733,8 @@
             } else {
               vEl.textContent = v > 0 ? `${v}kg` : '';
             }
-            d.querySelector('[data-a="rpe-l"]').textContent = `RPE${ex.rpe}`;
+            const rl = d.querySelector('[data-a="rpe-l"]');
+            if (rl) rl.textContent = `最重组 RPE${ex.rpe}`;
             const jd = judgeEx(ex, state.pain);
             const jEl = d.querySelector('[data-a="jd"]');
             jEl.className = jd.cls;
@@ -739,7 +762,7 @@
               if (mixed && !confirm(`改回统一后按 ${ex.sets}×${ex.reps}@${ex.kg}kg 记录，各组明细会丢失，确定？`)) return;
               delete ex.sl;
             } else {
-              ex.sl = Array.from({ length: Math.max(1, num(ex.sets)) }, () => ({ kg: num(ex.kg), reps: num(ex.reps) }));
+              ex.sl = Array.from({ length: Math.max(1, num(ex.sets)) }, () => ({ kg: num(ex.kg), reps: num(ex.reps), rpe: num(ex.rpe) || 8 }));
               syncFromSets(ex);
             }
             save(); render();
@@ -747,24 +770,28 @@
           if (per) {
             d.querySelectorAll('[data-i]').forEach((rowEl) => {
               const x = ex.sl[+rowEl.dataset.i];
-              rowEl.querySelectorAll('input[data-f]').forEach((inp) => {
+              rowEl.querySelectorAll('input[data-f], select[data-f]').forEach((inp) => {
                 inp.onchange = () => {
                   x[inp.dataset.f] = Math.max(0, num(inp.value));
                   inp.value = x[inp.dataset.f];
                   syncFromSets(ex); save(); refresh(); renderRest();
                 };
               });
-              rowEl.querySelector('[data-f="w"]').onclick = () => { if (x.w) delete x.w; else x.w = true; syncFromSets(ex); save(); render(); };
+              rowEl.querySelector('[data-f="w"]').onclick = () => {
+                if (x.w) { delete x.w; x.rpe = num(ex.rpe) || 8; } else { x.w = true; delete x.rpe; }
+                syncFromSets(ex); save(); render();
+              };
               rowEl.querySelector('[data-f="del"]').onclick = () => { ex.sl.splice(+rowEl.dataset.i, 1); syncFromSets(ex); save(); render(); };
             });
             d.querySelector('[data-a="add-set"]').onclick = () => {
               const ws = workSets(ex);
               const last = ws.length ? ws[ws.length - 1] : { kg: num(ex.kg), reps: num(ex.reps) };
-              ex.sl.push({ kg: num(last.kg), reps: num(last.reps) });
+              ex.sl.push({ kg: num(last.kg), reps: num(last.reps), rpe: num(last.rpe) || num(ex.rpe) || 8 });
               syncFromSets(ex); save(); render();
             };
           }
-          d.querySelector('[data-a="rpe"]').oninput = (e) => { ex.rpe = +e.target.value; save(); refresh(); renderRest(); };
+          const rpeEl = d.querySelector('[data-a="rpe"]');
+          if (rpeEl) rpeEl.onchange = (e) => { ex.rpe = num(e.target.value); save(); refresh(); renderRest(); };
           exBox.appendChild(d);
         });
       }
@@ -793,10 +820,13 @@
         document.getElementById('bench-sec').classList.toggle('hidden', !cfg.bench);
         if (cfg.bench) {
           document.getElementById('b-stage').value = state.bStage;
-          document.getElementById('b-rpe1').value = String(state.bRpe1);
           const bst = BENCH_STAGE[state.bStage] || BENCH_STAGE.s3_1;
-          const bw = bst.kg;
-          const br = bst.reps;
+          const be = benchEx();
+          const fw = be && workSets(be) && workSets(be)[0];
+          if (fw) state.bRpe1 = String(num(fw.rpe) || 8);
+          document.getElementById('b-rpe1').value = String(state.bRpe1);
+          const bw = fw ? num(fw.kg) : bst.kg;
+          const br = fw ? num(fw.reps) : bst.reps;
           const r1 = +state.bRpe1;
           document.getElementById('b-cmd').textContent =
             r1 <= 7 ? `↑ 第2组加至 ${bw + 2.5}kg×${br}！` : r1 >= 9 ? `↓ 第2组减至 ${bw - 2.5}kg×${br}` : `→ 第2组保持 ${bw}kg×${br}`;
@@ -1083,7 +1113,13 @@
         if (st && b) { b.sl = benchSets(st); b.minR = st.reps; b.maxR = st.reps; syncFromSets(b); }
         save(); render();
       };
-      document.getElementById('b-rpe1').onchange = (e) => { state.bRpe1 = e.target.value; save(); render(); };
+      document.getElementById('b-rpe1').onchange = (e) => {
+        state.bRpe1 = e.target.value;
+        const be = benchEx();
+        const fw = be && workSets(be) && workSets(be)[0];
+        if (fw) { fw.rpe = num(e.target.value); syncFromSets(be); }
+        save(); render();
+      };
       document.getElementById('crea-chk').onchange = (e) => { state.crea = e.target.checked; save(); render(); };
 
       document.getElementById('bak-btn').onclick = () => {
