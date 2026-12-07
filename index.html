@@ -145,7 +145,7 @@
     <header style="display:flex;flex-direction:column;gap:9px;">
       <div class="row">
         <div>
-          <h1>13% 薄肌私教 & AI营养师 <span id="app-ver" class="badge pri-txt" style="font-size:11px;vertical-align:middle;">v2.6</span></h1>
+          <h1>13% 薄肌私教 & AI营养师 <span id="app-ver" class="badge pri-txt" style="font-size:11px;vertical-align:middle;">v2.7</span></h1>
           <div class="sub">生重肉/土豆 · 熟重米饭 · 容量&RPE自动配重</div>
         </div>
         <div style="display:flex;gap:5px;">
@@ -205,7 +205,7 @@
     <section class="card">
       <div class="row">
         <span id="v-pill" class="badge ok">✓ 执行中</span>
-        <span style="font-size:12px;">总容量 <strong id="tot-vol">0</strong> kg · 左髋 <strong id="hip-txt">1/10</strong></span>
+        <span style="font-size:12px;">已完成容量 <strong id="tot-vol">0</strong> kg · 左髋 <strong id="hip-txt">1/10</strong></span>
       </div>
       <div id="v-head" style="font-weight:650;margin-top:5px;font-size:13.5px;"></div>
 
@@ -869,6 +869,7 @@
         list.forEach((ex) => {
           const per = !ex.card && Array.isArray(ex.sl);
           const alts = altsFor(state.day, ex);
+          const isPlan = !!DAYS[state.day] && DAYS[state.day].ex.some((y) => y.id === ex.id);
           let n = 0;
           const d = document.createElement('div');
           d.className = 'ex-item';
@@ -881,7 +882,7 @@
               <div style="display:flex;align-items:center;gap:6px;font-size:12px;">
                 <span class="sub" data-a="v"></span>
                 ${alts.length ? '<button type="button" class="chip" data-a="swap">替换</button>' : ''}
-                <button type="button" class="btn" style="padding:4px 9px;margin-left:8px;color:var(--muted);" data-a="del" aria-label="删除动作">×</button>
+                ${isPlan ? '' : '<button type="button" class="btn" style="padding:4px 9px;margin-left:8px;color:var(--muted);" data-a="del" aria-label="删除动作">×</button>'}
               </div>
             </div>
             ${alts.length ? `<div class="swp hidden" data-a="swp">
@@ -941,9 +942,9 @@
             const vEl = d.querySelector('[data-a="v"]');
             if (v > 0 && ex.lastV > 0) {
               const dv = v - ex.lastV;
-              vEl.innerHTML = `${v}kg <span class="${dv > 0 ? 'ok' : dv < 0 ? 'warn' : ''}">(上次${ex.lastV}${dv ? `，${dv > 0 ? '+' : ''}${dv}` : ''})</span>`;
+              vEl.innerHTML = `${ex.done ? '' : '计划 '}${v}kg <span class="${dv > 0 ? 'ok' : dv < 0 ? 'warn' : ''}">(上次${ex.lastV}${dv ? `，${dv > 0 ? '+' : ''}${dv}` : ''})</span>`;
             } else {
-              vEl.textContent = v > 0 ? `${v}kg` : '';
+              vEl.textContent = v > 0 ? `${ex.done ? '' : '计划 '}${v}kg` : '';
             }
             const rl = d.querySelector('[data-a="rpe-l"]');
             if (rl) rl.textContent = `最重组 RPE${ex.rpe}`;
@@ -959,7 +960,8 @@
           };
           refresh();
           d.querySelector('[data-a="done"]').onclick = () => { ex.done = !ex.done; save(); render(); };
-          d.querySelector('[data-a="del"]').onclick = () => { const dk = state.day; delEx(dk, ex); save(); render(); showUndo(`已删除「${ex.name}」`, () => { restoreEx(dk, ex.id); save(); render(); }); };
+          const delBtn = d.querySelector('[data-a="del"]');
+          if (delBtn) delBtn.onclick = () => { const dk = state.day; delEx(dk, ex); save(); render(); showUndo(`已删除「${ex.name}」`, () => { restoreEx(dk, ex.id); save(); render(); }); };
           const sEl = d.querySelector('[data-a="s"]');
           if (sEl) sEl.onchange = onNum('sets', 1);
           const rEl = d.querySelector('[data-a="r"]');
@@ -1083,7 +1085,8 @@
 
         // Exercises & Volume
         document.getElementById('w-day-title').textContent = cfg.title;
-        const totV = list.reduce((s, ex) => s + exVol(ex), 0);
+        // 只有打勾(✓)的动作才算做了
+        const totV = list.reduce((s, ex) => s + (ex.done ? exVol(ex) : 0), 0);
         document.getElementById('tot-vol').textContent = totV;
         const hBox = document.getElementById('hist-box');
         hBox.innerHTML = state.hist.slice(0, 5).map((h, i) => `<div class="row" style="background:var(--content);padding:6px 10px;border-radius:8px;"><span>${esc(h.d)} · ${esc(h.t)}</span><span style="display:flex;align-items:center;gap:6px;"><strong>${[num(h.v) > 0 ? `容量 ${num(h.v)}kg${num(h.r) ? ` (RPE ${num(h.r)})` : ''}` : '', num(h.hr) ? `${num(h.cmin)}分钟 · 心率 ${num(h.hr)}` : ''].filter(Boolean).join(' · ') || '—'}</strong><button type="button" class="btn" style="padding:1px 6px;" data-hi="${i}">×</button></span></div>`).join('');
@@ -1397,18 +1400,25 @@
       document.getElementById('save-vol-btn').onclick = () => {
         const cfg = dayCfg(state.day);
         const list = state.wByDay[state.day] || [];
+        const tst = document.getElementById('vol-toast');
+        const doneL = list.filter((x) => x.done && x.kind !== 'rest');
+        if (!doneL.length) {
+          tst.textContent = '还没有打勾的动作：做完一项点左边的圆圈 ✓，再归档';
+          tst.classList.remove('hidden');
+          setTimeout(() => tst.classList.add('hidden'), 3000);
+          return;
+        }
         let v = 0, rs = 0, rc = 0;
-        list.forEach((x) => { const xv = exVol(x); if (xv > 0) { v += xv; x.lastV = xv; rs += +x.rpe || 8; rc++; } });
+        doneL.forEach((x) => { const xv = exVol(x); if (xv > 0) { v += xv; x.lastV = xv; rs += +x.rpe || 8; rc++; } });
         const dt = new Date();
         const ds = todayStr();
-        const cs = list.filter((x) => x.kind === 'cardio' && num(x.hr) > 0);
+        const cs = doneL.filter((x) => x.kind === 'cardio' && num(x.hr) > 0);
         const cm = cs.reduce((t, x) => t + num(x.min), 0);
         const rec = { d: `${dt.getMonth() + 1}/${dt.getDate()}`, ds, k: state.day, t: cfg.short, v, r: rc ? Math.round((rs / rc) * 10) / 10 : null };
         if (cs.length) { rec.cmin = cm; rec.hr = Math.round(cs.reduce((t, x) => t + num(x.hr) * num(x.min), 0) / (cm || 1)); }
         const hi = state.hist.findIndex((h) => h.ds === ds && h.k === state.day);
         if (hi >= 0) state.hist[hi] = rec; else state.hist.unshift(rec);
         save();
-        const tst = document.getElementById('vol-toast');
         const what = [v > 0 ? `${v}kg 容量` : '', rec.hr ? `有氧 ${rec.cmin}分钟·心率${rec.hr}` : ''].filter(Boolean).join('，') || '今日记录';
         tst.textContent = hi >= 0 ? `✓ 已更新今日归档：${what}` : `✓ 已归档 ${what}！`; tst.classList.remove('hidden');
         setTimeout(() => tst.classList.add('hidden'), 2500);
@@ -1476,7 +1486,7 @@
         }
         out.textContent = '私教思考中…';
         const cfg = dayCfg(state.day);
-        const ctx = `你是用户的私人健身教练+营养师。用户178cm, ${state.weight}kg, 目标13%体脂薄肌，补肩中束与三头，左髋恢复期(疼痛${state.pain}/10)。肉/土豆按生重，米饭按熟重。今日${cfg.title}，动作数据(sl为逐组记录，w:true为热身组不计容量；kind=cardio为有氧，min为分钟，hr为平均心率，目标hrLo–hrHi；var为替代动作):${JSON.stringify(state.wByDay[state.day])}，已吃饮食:${JSON.stringify(state.meals.filter((m) => m.eaten))}。请精炼给出可执行克数或配重建议。问题:${q}`;
+        const ctx = `你是用户的私人健身教练+营养师。用户178cm, ${state.weight}kg, 目标13%体脂薄肌，补肩中束与三头，左髋恢复期(疼痛${state.pain}/10)。肉/土豆按生重，米饭按熟重。今日${cfg.title}，动作数据(sl为逐组记录，w:true为热身组不计容量；kind=cardio为有氧，min为分钟，hr为平均心率，目标hrLo–hrHi；var为替代动作；done=true才算做了，没打勾=没做):${JSON.stringify(state.wByDay[state.day])}，已吃饮食:${JSON.stringify(state.meals.filter((m) => m.eaten))}。请精炼给出可执行克数或配重建议。问题:${q}`;
         try {
           out.textContent = await gemini(key, { contents: [{ parts: [{ text: ctx }] }] });
         } catch (err) {
