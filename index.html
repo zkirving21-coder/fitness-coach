@@ -111,6 +111,13 @@
       border: 1.5px dashed var(--primary); background: var(--content); border-radius: 12px;
       padding: 12px; text-align: center; font-weight: 600; color: var(--primary); cursor: pointer; display: block;
     }
+    #undo-bar {
+      position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 64px); z-index: 60;
+      max-width: 656px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--fg); color: var(--bg); border-radius: 12px; padding: 8px 8px 8px 14px; font-size: 13px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    }
+    #undo-bar.hidden { display: none !important; }
     .bottom-nav {
       position: fixed; left: 0; right: 0; bottom: 0;
       background: var(--card); border-top: 1px solid var(--border);
@@ -138,7 +145,7 @@
     <header style="display:flex;flex-direction:column;gap:9px;">
       <div class="row">
         <div>
-          <h1>13% 薄肌私教 & AI营养师 <span id="app-ver" class="badge pri-txt" style="font-size:11px;vertical-align:middle;">v2.5</span></h1>
+          <h1>13% 薄肌私教 & AI营养师 <span id="app-ver" class="badge pri-txt" style="font-size:11px;vertical-align:middle;">v2.6</span></h1>
           <div class="sub">生重肉/土豆 · 熟重米饭 · 容量&RPE自动配重</div>
         </div>
         <div style="display:flex;gap:5px;">
@@ -272,6 +279,10 @@
         </div>
         <div id="vol-toast" class="sub ok hidden" style="margin-top:4px;font-weight:600;"></div>
         <div id="ex-container" style="margin-top:6px;"></div>
+        <div id="restore-box" class="hidden" style="margin-top:8px;padding:8px 10px;background:var(--content);border-radius:10px;font-size:12px;">
+          <div class="sub">已删除的动作（点一下加回原位，进度保留）：</div>
+          <div id="restore-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+        </div>
 
         <div class="sub" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 30px;gap:5px;margin-top:10px;">
           <span>新动作名</span><span>组数</span><span>次数</span><span>重量kg</span><span></span>
@@ -410,6 +421,10 @@
   </div>
 
   <!-- Bottom Tab Bar -->
+  <div id="undo-bar" class="hidden" role="status">
+    <span id="undo-txt" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+    <button id="undo-btn" type="button" class="btn btn-pri" style="flex-shrink:0;padding:7px 14px;">撤销</button>
+  </div>
   <nav class="bottom-nav">
     <button type="button" data-v="workout" class="nav-btn active">1.容量&配重</button>
     <button type="button" data-v="diet" class="nav-btn">2.拍照&记饮食</button>
@@ -613,6 +628,10 @@
         if (!DAYS[out.day]) out.day = 'day1';
         if (!TIERS[out.holTier]) out.holTier = 'strength';
         if (!out.stash || typeof out.stash !== 'object' || Array.isArray(out.stash)) out.stash = {};
+        if (!out.trash || typeof out.trash !== 'object' || Array.isArray(out.trash)) out.trash = {};
+        Object.keys(out.trash).forEach((k) => {
+          out.trash[k] = DAYS[k] && Array.isArray(out.trash[k]) ? out.trash[k].filter((e) => e && e.ex && typeof e.ex === 'object' && e.ex.id && typeof e.ex.name === 'string') : [];
+        });
         if (!['workout', 'diet', 'plan'].includes(out.view)) out.view = 'workout';
         if (!out.wByDay || typeof out.wByDay !== 'object') out.wByDay = {};
         Object.keys(DAYS).forEach((k) => { if (!Array.isArray(out.wByDay[k])) out.wByDay[k] = d.wByDay[k]; });
@@ -689,6 +708,56 @@
         else delete ex.tmp;
         if (ex.tmp && ex.tmp.back === toVar) delete ex.tmp;
         syncFromSets(ex);
+      }
+
+      // 删除先放进"最近删除"，可撤销或一键加回原位
+      function delEx(dayKey, ex) {
+        const arr = state.wByDay[dayKey] || [];
+        const i = arr.indexOf(ex);
+        if (i < 0) return;
+        arr.splice(i, 1);
+        if (!state.trash || typeof state.trash !== 'object') state.trash = {};
+        const t = (state.trash[dayKey] || []).filter((e) => e.ex.id !== ex.id);
+        t.unshift({ ex: JSON.parse(JSON.stringify(ex)), i, date: todayStr() });
+        state.trash[dayKey] = t.slice(0, 10);
+      }
+      function restoreEx(dayKey, id) {
+        const arr = state.wByDay[dayKey];
+        if (!arr || arr.some((x) => x.id === id)) return;
+        const t = (state.trash && state.trash[dayKey]) || [];
+        const k = t.findIndex((e) => e.ex.id === id);
+        let ex, i;
+        if (k >= 0) {
+          ex = t[k].ex; i = t[k].i;
+          if (t[k].date !== todayStr()) { const d0 = DAYS[dayKey].ex.find((y) => y.id === ex.id); ex.done = d0 ? !!d0.done : false; if (ex.kind === 'cardio') delete ex.hr; }
+          t.splice(k, 1);
+          if (ex.tmp && ex.tmp.date !== todayStr()) swapEx(dayKey, ex, ex.tmp.back, false);
+        } else {
+          const di = DAYS[dayKey].ex.findIndex((y) => y.id === id);
+          if (di < 0) return;
+          ex = JSON.parse(JSON.stringify(DAYS[dayKey].ex[di]));
+          if (BW_IDS.includes(id)) ex.kg = state.weight;
+          // 放在计划顺序里它前面那个动作之后
+          const prev = DAYS[dayKey].ex.slice(0, di).map((y) => y.id);
+          i = 0;
+          arr.forEach((x, j) => { if (prev.includes(x.id)) i = j + 1; });
+        }
+        arr.splice(Math.min(i, arr.length), 0, ex);
+      }
+      function restorables(dayKey) {
+        const have = new Set((state.wByDay[dayKey] || []).map((x) => x.id));
+        const out = [], seen = new Set();
+        ((state.trash || {})[dayKey] || []).forEach((e) => { if (!have.has(e.ex.id) && !seen.has(e.ex.id)) { out.push({ id: e.ex.id, name: e.ex.name }); seen.add(e.ex.id); } });
+        (DAYS[dayKey] ? DAYS[dayKey].ex : []).forEach((d0) => { if (!have.has(d0.id) && !seen.has(d0.id)) { out.push({ id: d0.id, name: d0.name }); seen.add(d0.id); } });
+        return out;
+      }
+      let undoTimer = null, undoFn = null;
+      function showUndo(txt, fn) {
+        undoFn = fn;
+        document.getElementById('undo-txt').textContent = txt;
+        document.getElementById('undo-bar').classList.remove('hidden');
+        clearTimeout(undoTimer);
+        undoTimer = setTimeout(() => { document.getElementById('undo-bar').classList.add('hidden'); undoFn = null; }, 6000);
       }
 
       // 只清打勾状态，保留已经改过的组数/次数/重量和自加动作
@@ -792,6 +861,11 @@
         const list = state.wByDay[state.day] || [];
         const exBox = document.getElementById('ex-container');
         exBox.innerHTML = '';
+        const rs = restorables(state.day);
+        document.getElementById('restore-box').classList.toggle('hidden', !rs.length);
+        const rl = document.getElementById('restore-list');
+        rl.innerHTML = rs.map((r) => `<button type="button" class="chip" style="padding:6px 10px;" data-rid="${esc(r.id)}">+ ${esc(r.name)}</button>`).join('');
+        rl.querySelectorAll('[data-rid]').forEach((b) => { b.onclick = () => { restoreEx(state.day, b.dataset.rid); save(); render(); }; });
         list.forEach((ex) => {
           const per = !ex.card && Array.isArray(ex.sl);
           const alts = altsFor(state.day, ex);
@@ -807,7 +881,7 @@
               <div style="display:flex;align-items:center;gap:6px;font-size:12px;">
                 <span class="sub" data-a="v"></span>
                 ${alts.length ? '<button type="button" class="chip" data-a="swap">替换</button>' : ''}
-                <button type="button" class="btn" style="padding:1px 6px;" data-a="del">×</button>
+                <button type="button" class="btn" style="padding:4px 9px;margin-left:8px;color:var(--muted);" data-a="del" aria-label="删除动作">×</button>
               </div>
             </div>
             ${alts.length ? `<div class="swp hidden" data-a="swp">
@@ -885,7 +959,7 @@
           };
           refresh();
           d.querySelector('[data-a="done"]').onclick = () => { ex.done = !ex.done; save(); render(); };
-          d.querySelector('[data-a="del"]').onclick = () => { state.wByDay[state.day] = list.filter((x) => x.id !== ex.id); save(); render(); };
+          d.querySelector('[data-a="del"]').onclick = () => { const dk = state.day; delEx(dk, ex); save(); render(); showUndo(`已删除「${ex.name}」`, () => { restoreEx(dk, ex.id); save(); render(); }); };
           const sEl = d.querySelector('[data-a="s"]');
           if (sEl) sEl.onchange = onNum('sets', 1);
           const rEl = d.querySelector('[data-a="r"]');
@@ -1254,6 +1328,12 @@
 
       // Events
       document.querySelectorAll('.day-btn').forEach((b) => { b.onclick = () => { state.day = b.dataset.day; if (!DAYS[state.day].hol) state.cycleDay = state.day; save(); render(); }; });
+      document.getElementById('undo-btn').onclick = () => {
+        clearTimeout(undoTimer);
+        document.getElementById('undo-bar').classList.add('hidden');
+        const f = undoFn; undoFn = null;
+        if (f) f();
+      };
       document.getElementById('hol-tier').onchange = (e) => { state.holTier = e.target.value; save(); render(); };
       document.querySelectorAll('.nav-btn').forEach((b) => { b.onclick = () => { state.view = b.dataset.v; save(); render(); }; });
       document.getElementById('key-btn').onclick = () => {

@@ -1,5 +1,5 @@
 // 每次发布时与 index.html 里的 #app-ver 一起改
-const CACHE_NAME = 'cut13-pwa-v2.5';
+const CACHE_NAME = 'cut13-pwa-v2.6';
 const ASSETS = [
   './',
   './index.html',
